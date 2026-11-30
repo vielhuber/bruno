@@ -1,9 +1,7 @@
 import time
 from uuid import uuid4
 
-from collection_store import (
-    metadata, mnemonic_image_job, mnemonic_state, note_deck, save_note, unpack, vocabulary_pair,
-)
+from collection_store import metadata, mnemonic_state, note_deck, save_note, unpack, vocabulary_pair
 
 BATCH_SIZE = 10
 PENDING = {'queued', 'submitting', 'working'}
@@ -24,17 +22,16 @@ def deck_notes(col, deck):
 
 
 def mnemonic_progress(col, deck):
-    progress = {'total': 0, 'texts': 0, 'ready': 0, 'pending': 0, 'failed': 0, 'unknown': 0}
+    progress = {'total': 0, 'texts': 0, 'ready': 0, 'pending': 0, 'failed': 0}
     if not metadata(deck).get('vocabulary'):
         return progress
     for _, _, _, note_meta in deck_notes(col, deck):
         progress['total'] += 1
         progress['texts'] += bool(note_meta.get('hint'))
         progress['ready'] += bool(note_meta.get('image'))
-        state = mnemonic_state(note_meta) or mnemonic_image_job(note_meta).get('state')
+        state = mnemonic_state(note_meta)
         progress['pending'] += state in PENDING
         progress['failed'] += state == 'failed'
-        progress['unknown'] += state == 'unknown'
     return progress
 
 
@@ -85,8 +82,8 @@ def finish_mnemonics(col, batch, results):
             note_meta.pop('mnemonicState', None)
             note_meta.pop('mnemonicRetried', None)
             note_meta['hint'] = result['hint']
-            if not note_meta.get('image') and not note_meta.get('imageJob'):
-                note_meta['imageJob'] = {'state': 'queued', 'prompt': result['imagePrompt']}
+            if not note_meta.get('image'):
+                note_meta['imagePrompt'] = result['imagePrompt']
             note.add_tag('bruno_vocab')
             saved += 1
         else:

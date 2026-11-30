@@ -27,9 +27,9 @@ final class MediaWorker
      */
     public function run(): array
     {
-        $result = $this->anki->call('jobs', ['aiKey' => $this->aiKey, 'falKey' => $this->falKey]);
+        $result = $this->falKey === '' ? [] : $this->anki->call('jobs', ['falKey' => $this->falKey]);
         if ($this->aiKey === '') {
-            return $result;
+            return $result ?: ['configured' => false];
         }
         $lock = fopen($this->directory . '/mnemonic-worker.lock', mode: 'c');
         if ($lock === false) {

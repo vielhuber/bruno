@@ -254,9 +254,6 @@ try {
         $cardId = (int) input($_GET, key: 'card');
         session_write_close();
         $status = $anki->call('media-status', $request + ['card' => $cardId]);
-        if (($status['file'] ?? '') !== '') {
-            $status['url'] = '/?' . http_build_query(['view' => 'media', 'deck' => $deckId, 'card' => $cardId, 'file' => $status['file']]);
-        }
         respond($status + [
             'pending' => in_array($status['state'], PENDING_MEDIA_STATES, strict: true),
             'label' => MEDIA_STAGE_LABELS[$status['state']] ?? '',
@@ -528,20 +525,11 @@ try {
             go('lesson', $deckId);
         }
 
-        if ($verb === 'retry-image') {
-            if (!$settings['ai']) {
-                throw new AppException('Der KI-Zugang ist noch nicht eingerichtet.', 503);
-            }
-            $anki->call('retry-image', $request + ['card' => (int) input($_POST, key: 'card')]);
-            $_SESSION['flash'] = 'Merkbild erneut beauftragt.';
-            go($view === 'home' ? 'home' : 'study', $deckId);
-        }
-
         if ($verb === 'grade') {
             throw new AppException('Die Lernrunde wurde aktualisiert. Bitte die Seite neu laden.', 409);
         }
 
-        if (in_array($verb, ['answer', 'grade-answer', 'study-hint'], strict: true)) {
+        if (in_array($verb, ['answer', 'grade-answer', 'study-hint', 'study-hint-image'], strict: true)) {
             $values = [
                 'card' => (int) input($_POST, key: 'card'),
                 'reps' => (int) input($_POST, key: 'reps'),
@@ -557,6 +545,20 @@ try {
             $rating = (int) input($_POST, key: 'rating');
             $cardVersion = [$values['reps'], $values['modified']];
             $hintUsed = ($_SESSION['studyHints'][$deckId][$values['card']] ?? null) === $cardVersion;
+            if ($verb === 'study-hint-image') {
+                if (!$hintUsed) {
+                    throw new AppException('Bitte zuerst den Tipp anzeigen.', 409);
+                }
+                if (!$settings['ai']) {
+                    throw new AppException('Der KI-Zugang ist noch nicht eingerichtet.', 503);
+                }
+                session_write_close();
+                ignore_user_abort(enable: true);
+                $file = $anki->call('generate-hint-image', $request + ['card' => $values['card'], 'aiKey' => $config['ai_key']]);
+                respond(['url' => '/?' . http_build_query([
+                    'view' => 'media', 'deck' => $deckId, 'card' => $values['card'], 'file' => $file,
+                ])]);
+            }
             if ($verb !== 'answer') {
                 $presentation = study($anki, $request);
                 $card = $presentation['card'];
@@ -705,7 +707,7 @@ try {
 } catch (AppException | PDOException $error) {
     $errorMessage = $error instanceof AppException ? $error->getMessage() : 'Die Anmeldung ist momentan nicht verfügbar.';
     http_response_code($error instanceof AppException ? ($error->getCode() ?: 400) : 503);
-    if ($ajaxSync || $ajaxReview || in_array($verb, ['grade', 'grade-answer', 'study-hint'], strict: true) || $view === 'media-status') {
+    if ($ajaxSync || $ajaxReview || in_array($verb, ['grade', 'grade-answer', 'study-hint', 'study-hint-image'], strict: true) || $view === 'media-status') {
         respond(['error' => $errorMessage]);
     }
     if ($view === 'media') {

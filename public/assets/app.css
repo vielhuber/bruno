@@ -256,6 +256,12 @@ img, video, audio { max-width: 100%; }
 [data-study-mnemonic]:not(:has(> :not([hidden]))) { display: none; }
 [data-study-mnemonic]:has(> [data-mnemonic-details][hidden]) { padding: 0; background: none; }
 [data-mnemonic-details][hidden] + img { margin-inline: auto; }
+.mnemonic-image-status { margin-inline: auto; text-align: center; }
+.mnemonic-image-status.is-loading::before { content: ""; display: inline-block; width: 1em; height: 1em; margin-inline-end: .5em; vertical-align: -.18em; border: 2px solid currentColor; border-inline-end-color: transparent; border-radius: 50%; }
+@media (prefers-reduced-motion: no-preference) {
+    .mnemonic-image-status.is-loading::before { animation: mnemonic-spin .8s linear infinite; }
+}
+@keyframes mnemonic-spin { to { transform: rotate(1turn); } }
 .flashcard [data-feedback] { margin: 12px 0; }
 .flashcard .study-status:not(:empty) { margin: 10px 0; }
 .study-controls { position: sticky; bottom: env(safe-area-inset-bottom, 0px); z-index: 2; background: var(--paper); padding-block: 4px; }

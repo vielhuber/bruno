@@ -12,7 +12,7 @@ final class CronHistory
     public const JOBS = ['media', 'sync', 'backup'];
     public const LIMIT_PER_JOB = 60;
 
-    private const RESULT_FIELDS = ['configured', 'skipped', 'busy', 'created', 'processed', 'mnemonics', 'images', 'videos', 'audios', 'issues'];
+    private const RESULT_FIELDS = ['configured', 'skipped', 'busy', 'created', 'processed', 'mnemonics', 'videos', 'audios', 'issues'];
 
     /**
      * Keep the journal in the private data directory shared by the web and CLI workers.

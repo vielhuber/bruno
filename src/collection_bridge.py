@@ -11,11 +11,11 @@ from anki.decks import DEFAULT_DECK_ID
 from anki.sync_pb2 import SyncAuth
 
 from collection_store import (
-    Rejected, answer_card, card_content, card_mnemonic_state, collection, deck_list, ensure_deck_name_available,
-    generate, lesson, mark_vocabulary_decks, media_path, metadata, owned_deck, queue_video, retry_image, save_deck,
+    Rejected, answer_card, card_content, card_mnemonic_status, collection, deck_list, ensure_deck_name_available,
+    generate, lesson, mark_vocabulary_decks, media_path, metadata, owned_deck, queue_video, save_deck,
     study, writable_deck,
 )
-from media_jobs import VIDEO_ENDPOINT, VIDEO_USD_PER_CLIP, generation_backlog, run_jobs
+from media_jobs import VIDEO_ENDPOINT, VIDEO_USD_PER_CLIP, generate_hint_image, generation_backlog, run_jobs
 from mnemonic_jobs import claim_mnemonics, finish_mnemonics, mnemonic_progress
 
 
@@ -78,7 +78,9 @@ def sync(col, directory, request):
 def dispatch(directory, request):
     action = request['action']
     if action == 'jobs':
-        return run_jobs(directory, request['aiKey'], request['falKey'])
+        return run_jobs(directory, request['falKey'])
+    if action == 'generate-hint-image':
+        return generate_hint_image(directory, request)
     with collection(directory) as col:
         if action == 'backup':
             return backup(col, directory, manual=request.get('manual', False))
@@ -154,26 +156,23 @@ def dispatch(directory, request):
         if action == 'lesson':
             material = lesson(col, deck)
             material['estimatedVideoCost'] = VIDEO_USD_PER_CLIP
-            material['imageProgress'] = mnemonic_progress(col, deck)
+            material['mnemonicProgress'] = mnemonic_progress(col, deck)
             return material
         if action == 'media-status':
             if not (card_id := request['card']):
                 return {
                     'state': metadata(deck).get('jobs', {}).get('video', {}).get('state', ''),
-                    'images': mnemonic_progress(col, deck),
+                    'mnemonics': mnemonic_progress(col, deck),
                 }
             if col.db.scalar('select did from cards where id = ?', card_id) != deck['id']:
                 raise Rejected('Karte nicht gefunden.', 404)
             anki_card = col.get_card(card_id)
-            card = card_content(anki_card)
             return {
-                'state': card_mnemonic_state(col, deck, anki_card) or card['imageState'],
-                'file': card['image'], 'text': card['hint'], 'retryImage': card['imageState'] == 'failed',
+                'state': card_mnemonic_status(col, deck, anki_card)['mnemonicState'],
+                'text': card_content(anki_card)['hint'],
             }
         if action == 'queue-video':
             return queue_video(col, deck, VIDEO_ENDPOINT)
-        if action == 'retry-image':
-            return retry_image(col, deck, request['card'])
         if action == 'media':
             return media_path(col, deck, request['file'], request.get('card'))
         raise Rejected('Unbekannte Anki-Aktion.', 400)

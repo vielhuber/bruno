@@ -222,7 +222,6 @@ def card_content(card):
         'question': question, 'questionMedia': question_media,
         'answer': answer, 'answerMedia': [item for item in answer_media if item not in question_media],
         'hint': note_meta.get('hint', ''), 'image': note_meta.get('image', ''),
-        'imageState': mnemonic_image_job(note_meta).get('state', ''),
         'backFirst': len(note.fields) == 2 and question == clean(back) and question != clean(note.fields[0]),
     }
 
@@ -245,8 +244,7 @@ def study(col, deck):
         result['card'] = card_content(card) | {
             'id': card.id, 'reps': card.reps, 'modified': card.mod,
             'intervals': list(col.sched.describe_next_states(queued.states)),
-            'mnemonicState': card_mnemonic_state(col, deck, card),
-        }
+        } | card_mnemonic_status(col, deck, card)
     return result
 
 
@@ -268,8 +266,8 @@ def save_media(col, deck_id, extension, content):
 
 def save_note(col, note, back, meta):
     markup = ''
-    if meta.get('hint'):
-        hint = html.escape(meta['hint'])
+    if meta.get('hint') or meta.get('image'):
+        hint = html.escape(meta.get('hint', ''))
         markup = f'<div><strong>Eselsbrücke:</strong> {hint}'
         if meta.get('image'):
             markup += f'<br><img src="{html.escape(meta["image"], quote=True)}" alt="Illustration zur Eselsbrücke">'
@@ -311,23 +309,19 @@ def mnemonic_state(note_meta):
     return note_meta.get('mnemonicState', 'queued')
 
 
-def mnemonic_image_job(note_meta):
-    if note_meta.get('image'):
-        return {'state': 'ready'}
-    job = note_meta.get('imageJob', {})
-    if not job and (hint := note_meta.get('hint')):
-        return {'state': 'queued', 'prompt': 'Bilde die konkrete Szene dieses Merksatzes ab: ' + hint}
-    return job
+def deck_vocabulary_pair(col, deck, note):
+    if metadata(deck).get('vocabulary') and note_deck(col, note.id) == deck['id']:
+        return vocabulary_pair(note)
+    return None
 
 
-def card_mnemonic_state(col, deck, card):
-    if not metadata(deck).get('vocabulary'):
-        return ''
+def card_mnemonic_status(col, deck, card):
     note = card.note()
-    if not vocabulary_pair(note) or note_deck(col, note.id) != deck['id']:
-        return ''
-    _, note_meta = unpack(note.fields[1])
-    return mnemonic_state(note_meta)
+    eligible = deck_vocabulary_pair(col, deck, note) is not None
+    return {
+        'mnemonicState': mnemonic_state(unpack(note.fields[1])[1]) if eligible else '',
+        'canGenerateImage': eligible,
+    }
 
 
 def ensure_deck_name_available(col, title, deck_id=None):
@@ -447,20 +441,6 @@ def queue_video(col, deck, model):
         raise Rejected('Das Video wurde bereits beauftragt.', 409)
     jobs['video'] = {'state': 'queued', 'prompt': text, 'model': model}
     save_deck(col, deck, meta)
-
-
-def retry_image(col, deck, card_id):
-    if col.db.scalar('select did from cards where id = ?', card_id) != deck['id']:
-        raise Rejected('Karte nicht gefunden.', 404)
-    note = col.get_card(card_id).note()
-    if len(note.fields) != 2 or note_deck(col, note.id) != deck['id']:
-        raise Rejected('Für diese Karte gibt es keinen Bildauftrag.', 422)
-    back, meta = unpack(note.fields[1])
-    job = meta.get('imageJob', {})
-    if job.get('state') != 'failed' or not job.get('prompt'):
-        raise Rejected('Nur bestätigte Fehlschläge lassen sich erneut beauftragen.', 409)
-    meta['imageJob'] = {'state': 'queued', 'prompt': job['prompt']}
-    save_note(col, note, back, meta)
 
 
 def media_path(col, deck, file, card_id):

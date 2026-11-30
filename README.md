@@ -29,7 +29,7 @@ Beim Erstellen sind 1 bis 250 Karten wählbar (Standard: 10). Die KI liest bis z
 
 Ein separates Login-Cookie hält die Anmeldung 30 Tage lang ab dem Login, auch nach einem Deployment. Alle angemeldeten Konten können unter „Benutzer“ Konten verwalten und Passwörter zurücksetzen. Das eigene Profil ist dort beim eigenen Konto erreichbar. Beim Löschen bleiben Anki-Stapel erhalten. Das letzte Konto lässt sich nicht löschen.
 
-Nach dem Speichern ergänzt der Media-Cron fehlende Merksätze und Merkbilder automatisch in allen als Vokabeln gekennzeichneten Stapeln. Vorhandene Merksätze und Bilder bleiben erhalten. Der Media-Cron verarbeitet bis zu zehn Merksätze und startet höchstens ein Merkbild pro Lauf. Bei einfachen Vorder-/Rückseitenkarten erscheinen beide auch auf der Anki-Rückseite. Bei Kartenvorlagen, die das Antwortfeld in der Frage verwenden, bleiben sie in bruno sichtbar.
+Nach dem Speichern ergänzt der Media-Cron pro Lauf bis zu zehn fehlende Merksätze in Vokabelstapeln. Fehlende Merkbilder entstehen erst beim Klick auf die Glühbirne. Vorhandene Bilder werden wiederverwendet, neue direkt in Anki gespeichert. Bei einfachen Vorder-/Rückseitenkarten erscheinen Merksatz und Merkbild auch auf der Anki-Rückseite. Bei Kartenvorlagen, die das Antwortfeld in der Frage verwenden, bleiben sie in bruno sichtbar.
 
 ## Anki
 

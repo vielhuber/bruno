@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Bruno;
 
-$generationLabels = ['text' => 'Merksätze', 'image' => 'Merkbilder', 'video' => 'Lernvideos', 'audio' => 'Audio'];
+$generationLabels = ['text' => 'Merksätze', 'video' => 'Lernvideos', 'audio' => 'Audio'];
 $backlogLabels = [
-    'queued' => 'wartend', 'waiting' => 'warten auf einen Merksatz', 'working' => 'in Bearbeitung',
+    'queued' => 'wartend', 'working' => 'in Bearbeitung',
     'failed' => 'fehlgeschlagen', 'unknown' => 'mit unklarem Status',
 ];
 $jobLabels = ['media' => 'Medien und Merksätze', 'sync' => 'Anki-Sync', 'backup' => 'Backups'];
@@ -15,7 +15,7 @@ $runLabels = [
     'success' => 'Erfolgreich', 'skipped' => 'Übersprungen', 'warning' => 'Mit Hinweisen', 'failed' => 'Fehlgeschlagen',
 ];
 $resultLabels = [
-    'mnemonics' => 'Merksätze gespeichert', 'images' => 'Merkbilder gespeichert', 'videos' => 'Lernvideos gespeichert',
+    'mnemonics' => 'Merksätze gespeichert', 'videos' => 'Lernvideos gespeichert',
     'audios' => 'Audios gespeichert', 'processed' => 'Medienaufträge bearbeitet', 'issues' => 'Aufträge mit Problemen',
 ];
 $number = static fn (int $value): string => number_format($value, thousands_separator: '.');

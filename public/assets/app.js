@@ -239,7 +239,11 @@ class Study {
     this.$feedback = this.$root.querySelector("[data-feedback]");
     this.$hint = this.$root.querySelector("[data-study-hint]");
     this.$mnemonic = this.$root.querySelector("[data-study-mnemonic]");
-    this.hintUsed = this.$hint?.disabled ?? false;
+    this.$image = this.$mnemonic?.querySelector("[data-mnemonic-image]");
+    this.$imageStatus = this.$mnemonic?.querySelector(
+      "[data-mnemonic-image-status]",
+    );
+    this.hintUsed = this.$hint?.hasAttribute("data-hint-used") ?? false;
     this.$recordStatus = this.$root.querySelector("[data-record-status]");
     let signal = this.signal;
     let stopMedia = () => {
@@ -260,31 +264,59 @@ class Study {
         this.saveRating(event.submitter);
       }
     });
+    let requestHint = async (verb) => {
+      let payload = new FormData(this.$ratings);
+      payload.set("verb", verb);
+      let response = await fetch(window.location.href, {
+        method: "POST",
+        body: payload,
+        signal,
+      });
+      let result = await response.json();
+      if (!response.ok) throw new Error(result.error);
+      return result;
+    };
     this.$hint?.addEventListener("click", async () => {
       let $status = this.$root.querySelector("#study-hint");
       this.setBusy(true);
       try {
-        let payload = new FormData(this.$ratings);
-        payload.set("verb", "study-hint");
-        let response = await fetch(window.location.href, {
-          method: "POST",
-          body: payload,
-        });
-        let result = await response.json();
-        if (!response.ok) {
-          $status.textContent = result.error;
-          return;
-        }
+        let result = await requestHint("study-hint");
         this.hintUsed = true;
         this.$ratings.querySelector('[name="rating"][value="4"]').disabled =
           true;
         $status.textContent = result.hint;
         if (this.$mnemonic) this.$mnemonic.hidden = false;
-      } catch {
+      } catch (error) {
         $status.textContent =
-          "Der Tipp konnte nicht angezeigt werden. Bitte erneut versuchen.";
+          error instanceof TypeError || error instanceof SyntaxError
+            ? "Der Tipp konnte nicht angezeigt werden. Bitte erneut versuchen."
+            : error.message;
+        return;
       } finally {
         this.setBusy(false);
+      }
+      if (signal.aborted || !this.$imageStatus || !this.$image.hidden) return;
+      this.imagePending = true;
+      this.updateHintButton();
+      this.$imageStatus.textContent = "Merkbild wird erstellt …";
+      this.$imageStatus.classList.add("is-loading");
+      this.$imageStatus.hidden = false;
+      try {
+        let result = await requestHint("study-hint-image");
+        this.$image.src = result.url;
+        await this.$image.decode();
+        this.$image.hidden = false;
+        this.$imageStatus.hidden = true;
+      } catch (error) {
+        this.$image.removeAttribute("src");
+        this.$imageStatus.textContent =
+          error.name === "Error"
+            ? error.message
+            : "Das Merkbild konnte nicht geladen werden.";
+      } finally {
+        this.$imageStatus.classList.remove("is-loading");
+        this.imagePending = false;
+        this.updateHintButton();
       }
     });
     let speech = window.speechSynthesis;
@@ -535,11 +567,20 @@ class Study {
         : "";
   }
 
-  setBusy(busy) {
-    this.$reveal.disabled = busy;
+  updateHintButton() {
     if (this.$hint) {
-      this.$hint.disabled = busy || this.hintUsed;
+      this.$hint.disabled = Boolean(
+        this.busy ||
+        this.imagePending ||
+        (this.hintUsed && (!this.$imageStatus || !this.$image.hidden)),
+      );
     }
+  }
+
+  setBusy(busy) {
+    this.busy = busy;
+    this.$reveal.disabled = busy;
+    this.updateHintButton();
     if (!this.$form) return;
     this.$record.disabled = busy || !this.canRecord;
     this.$answerMode.disabled = busy;
@@ -656,8 +697,6 @@ class MediaStatus {
     let $progress = this.$root.querySelector("[data-mnemonic-progress]");
     let $problems = this.$root.querySelector("[data-mnemonic-problems]");
     let $text = this.$root.querySelector("[data-mnemonic-text]");
-    let $image = this.$root.querySelector("[data-mnemonic-image]");
-    let $retry = this.$root.querySelector("[data-media-retry]");
     let check = async () => {
       if (!this.$root.isConnected) return;
       if (!document.hidden) {
@@ -690,32 +729,22 @@ class MediaStatus {
             if ($stage && $stage.textContent !== result.label) {
               $stage.textContent = result.label;
             }
-            if ($progress && result.images) {
-              let { total, texts, ready, pending, failed, unknown } =
-                result.images;
+            if ($progress && result.mnemonics) {
+              let { total, texts, ready, pending, failed } = result.mnemonics;
               let progress = `${texts} von ${total} Merksätze · ${ready} von ${total} Merkbilder`;
               if ($progress.textContent !== progress) {
                 $progress.textContent = progress;
               }
               let problems =
-                (pending ? `${pending} ausstehend. ` : "") +
-                (failed ? `${failed} fehlgeschlagen. ` : "") +
-                (unknown ? `${unknown} Bildaufträge mit unklarem Status.` : "");
+                (pending ? `${pending} Merksätze ausstehend. ` : "") +
+                (failed ? `${failed} Merksätze fehlgeschlagen.` : "");
               if ($problems.textContent !== problems)
                 $problems.textContent = problems;
             }
             if ($text && result.text && $text.textContent !== result.text) {
               $text.textContent = result.text;
             }
-            if ($image && result.url) {
-              $image.src = result.url;
-              $image.hidden = false;
-              if ($stage && !result.label) $stage.hidden = true;
-            }
-            if ($retry) {
-              $retry.hidden = !result.retryImage;
-            }
-            if (!result.pending && !result.images?.pending) {
+            if (!result.pending && !result.mnemonics?.pending) {
               return;
             }
           }

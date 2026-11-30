@@ -73,9 +73,9 @@ if ($view === 'create' && !isset($_POST['type'])) {
     <link rel="icon" type="image/svg+xml" href="/assets/icon.svg?v=4">
     <link rel="apple-touch-icon" href="/assets/icon-192.png?v=4">
     <link rel="manifest" href="/manifest.webmanifest?v=4">
-    <link rel="stylesheet" href="/assets/app.css?v=53">
+    <link rel="stylesheet" href="/assets/app.css?v=54">
     <script defer src="/assets/canvas-confetti-1.9.4.js"></script>
-    <script defer src="/assets/app.js?v=46" data-app-script></script>
+    <script defer src="/assets/app.js?v=47" data-app-script></script>
 </head>
 <body class="<?= $account === null ? 'guest' : 'signed-in' ?>">
 <div id="app">
@@ -253,12 +253,7 @@ if ($view === 'create' && !isset($_POST['type'])) {
                                 <?php endforeach; ?>
                                 <?php if ($card['hint'] !== '' || $card['image'] !== ''): ?>
                                     <div class="mnemonic">
-                                        <div>
-                                            <p><?= escape($card['hint']) ?></p>
-                                            <?php if ($card['image'] === '' && isset(MEDIA_STAGE_LABELS[$card['imageState']])): ?>
-                                                <p class="small muted">Merkbild: <?= MEDIA_STAGE_LABELS[$card['imageState']] ?></p>
-                                            <?php endif; ?>
-                                        </div>
+                                        <div><p><?= escape($card['hint']) ?></p></div>
                                         <?php if ($card['image'] !== ''): ?>
                                             <img src="<?= $mediaUrl($deckId, $card['image'], $card['id']) ?>" alt="Illustration zur Eselsbrücke" loading="lazy">
                                         <?php endif; ?>
@@ -432,7 +427,7 @@ if ($view === 'create' && !isset($_POST['type'])) {
                 $lesson = $data['lesson'];
                     $videoState = $lesson['jobs']['video'] ?? '';
                     $videoPending = in_array($videoState, PENDING_MEDIA_STATES, strict: true);
-                    $imageProgress = $lesson['imageProgress'];
+                    $mnemonicProgress = $lesson['mnemonicProgress'];
                     $canGenerateVideo = in_array($videoState, ['', 'failed', 'ready'], strict: true)
                         && $settings['fal'] && $lesson['text'] !== '';
                     ?>
@@ -440,7 +435,7 @@ if ($view === 'create' && !isset($_POST['type'])) {
                 <header class="screen-header">
                     <div><p class="eyebrow">Lernen</p><h1><?= escape($lesson['name']) ?></h1></div>
                 </header>
-                <article class="panel lesson" <?= $videoPending || $imageProgress['pending'] > 0 ? 'data-media-status="' . $route('media-status', $deckId) . '"' : '' ?> <?= $videoPending ? 'data-watch-video' : '' ?>>
+                <article class="panel lesson" <?= $videoPending || $mnemonicProgress['pending'] > 0 ? 'data-media-status="' . $route('media-status', $deckId) . '"' : '' ?> <?= $videoPending ? 'data-watch-video' : '' ?>>
                     <h2>Lerntext</h2>
                     <p class="preline"><?= escape($lesson['text'] ?: 'Kein Lerntext vorhanden.') ?></p>
                     <?php if ($lesson['audio'] !== ''): ?>
@@ -471,11 +466,11 @@ if ($view === 'create' && !isset($_POST['type'])) {
                             <p class="muted small">Noch nicht verfügbar.</p>
                         <?php endif; ?>
                     </section>
-                    <?php if ($imageProgress['total'] > 0): ?>
+                    <?php if ($mnemonicProgress['total'] > 0): ?>
                         <section class="lesson-media">
                             <h3>Eselsbrücken</h3>
-                            <p class="muted small" role="status" data-mnemonic-progress><?= $imageProgress['texts'] ?> von <?= $imageProgress['total'] ?> Merksätze · <?= $imageProgress['ready'] ?> von <?= $imageProgress['total'] ?> Merkbilder</p>
-                            <p class="muted small" role="status" data-mnemonic-problems><?= $imageProgress['pending'] ? $imageProgress['pending'] . ' ausstehend. ' : '' ?><?= $imageProgress['failed'] ? $imageProgress['failed'] . ' fehlgeschlagen. ' : '' ?><?= $imageProgress['unknown'] ? $imageProgress['unknown'] . ' Bildaufträge mit unklarem Status.' : '' ?></p>
+                            <p class="muted small" role="status" data-mnemonic-progress><?= $mnemonicProgress['texts'] ?> von <?= $mnemonicProgress['total'] ?> Merksätze · <?= $mnemonicProgress['ready'] ?> von <?= $mnemonicProgress['total'] ?> Merkbilder</p>
+                            <p class="muted small" role="status" data-mnemonic-problems><?= $mnemonicProgress['pending'] ? $mnemonicProgress['pending'] . ' Merksätze ausstehend. ' : '' ?><?= $mnemonicProgress['failed'] ? $mnemonicProgress['failed'] . ' Merksätze fehlgeschlagen.' : '' ?></p>
                         </section>
                     <?php endif; ?>
                     <?php if ($lesson['sources']): ?>
@@ -543,15 +538,15 @@ if ($view === 'create' && !isset($_POST['type'])) {
                     $signature = hash_hmac('sha256', implode(':', [...$cardFields, $shown]), $_SESSION['reviewSecret']);
                     $reviewFields = $cardFields + ['shown' => $shown, 'signature' => $signature, 'reversed' => (int) $data['reversed']];
                     $canGrade = $settings['ai'] && $card['question'] !== '' && $card['answer'] !== '';
-                    $imageState = $card['imageState'];
-                    $mnemonicState = $card['mnemonicState'] ?: $imageState;
+                    $canGenerateImage = $settings['ai'] && $card['canGenerateImage'] && $card['image'] === '' && $data['hintText'] !== '';
+                    $mnemonicState = $card['mnemonicState'];
                     $mnemonicPending = in_array($mnemonicState, PENDING_MEDIA_STATES, strict: true);
-                    $hasMnemonic = $card['hint'] !== '' || $mnemonicState !== '';
+                    $hasMnemonic = $card['hint'] !== '' || $mnemonicState !== '' || $card['image'] !== '' || $canGenerateImage;
                     ?>
                     <div class="study" data-study>
                         <article class="panel flashcard">
                             <?php if ($data['hintText'] !== ''): ?>
-                                <button type="button" class="button secondary icon-button" aria-label="Tipp anzeigen" title="Tipp anzeigen" aria-controls="study-hint<?= $hasMnemonic ? ' study-mnemonic' : '' ?>" data-study-hint <?= $data['hintUsed'] ? 'disabled' : '' ?>>
+                                <button type="button" class="button secondary icon-button" aria-label="Tipp anzeigen" title="Tipp anzeigen" aria-controls="study-hint<?= $hasMnemonic ? ' study-mnemonic' : '' ?>" data-study-hint <?= $data['hintUsed'] ? 'data-hint-used' : '' ?> <?= $data['hintUsed'] && !$canGenerateImage ? 'disabled' : '' ?>>
                                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6m-5 3h4M9 15v-1c0-.8-.5-1.3-1-1.8a6 6 0 1 1 8 0c-.5.5-1 1-1 1.8v1"/></svg>
                                 </button>
                             <?php endif; ?>
@@ -590,15 +585,12 @@ if ($view === 'create' && !isset($_POST['type'])) {
                                         <?php if (isset(MEDIA_STAGE_LABELS[$mnemonicState])): ?>
                                             <p class="small muted" role="status" data-media-stage><?= MEDIA_STAGE_LABELS[$mnemonicState] ?></p>
                                         <?php endif; ?>
-                                        <?php if ($settings['ai'] && ($imageState === 'failed' || $mnemonicPending)): ?>
-                                            <form method="post" action="<?= $studyUrl ?>" data-media-retry <?= $imageState === 'failed' ? '' : 'hidden' ?>>
-                                                <?php $hidden(verb: 'retry-image', fields: $cardFields); ?>
-                                                <button class="button secondary" type="submit"><?= $actionLabel(text: 'Bild erneut generieren', emoji: '🖼️') ?></button>
-                                            </form>
-                                        <?php endif; ?>
                                     </div>
-                                    <?php if ($card['image'] !== '' || $mnemonicPending): ?>
-                                        <img <?= $card['image'] !== '' ? 'src="' . $mediaUrl($deckId, $card['image'], $card['id']) . '"' : 'hidden' ?> alt="Illustration zur Eselsbrücke" loading="lazy" data-mnemonic-image>
+                                    <?php if ($card['image'] !== '' || $canGenerateImage): ?>
+                                        <img <?= $card['image'] !== '' ? 'src="' . $mediaUrl($deckId, $card['image'], $card['id']) . '" loading="lazy"' : 'hidden' ?> alt="Illustration zur Eselsbrücke" data-mnemonic-image>
+                                    <?php endif; ?>
+                                    <?php if ($canGenerateImage): ?>
+                                        <p class="small muted mnemonic-image-status" role="status" data-mnemonic-image-status hidden></p>
                                     <?php endif; ?>
                                 </div>
                             <?php endif; ?>
