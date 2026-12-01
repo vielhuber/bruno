@@ -219,6 +219,7 @@ try {
         unset($_SESSION['flash']);
     }
     $deckId = (int) input($_POST + $_GET, key: 'deck');
+    $studyAnsweredKey = $view === 'home' ? 'dailyAnswered' : 'studyAnswered:' . $deckId;
     if (in_array($view, ['learn', 'lesson'], strict: true) && in_array($_SERVER['REQUEST_METHOD'], ['GET', 'HEAD'], strict: true)) {
         go($view === 'lesson' && $deckId > 0 ? 'deck' : 'review', $view === 'lesson' ? max(0, $deckId) : 0);
     }
@@ -619,10 +620,9 @@ try {
             $daily = $view === 'home';
             $saved = $anki->call('answer', $request + $values + [
                 'rating' => $rating, 'elapsed' => $elapsed, 'daily' => $daily && $feedback !== null,
+                'countSubjectRemaining' => $view === 'study' && $feedback !== null && input($_POST, key: 'count_subject_remaining') === '1',
             ]);
-            if ($daily) {
-                $_SESSION['dailyAnswered'] = true;
-            }
+            $_SESSION[$studyAnsweredKey] = true;
             unset($_SESSION['studyHints'][$deckId][$values['card']]);
             if (isset($_SESSION['reviewBlocks'][$deckId])) {
                 $_SESSION['reviewBlocks'][$deckId]['answered']++;
@@ -713,15 +713,15 @@ try {
     if ($view === 'home' || $view === 'study') {
         $data['reviewRating'] = $_SESSION['reviewRating'] ?? null;
         unset($_SESSION['reviewRating']);
+        if ($data['card'] === null) {
+            $data['studyCompleted'] = isset($_SESSION[$studyAnsweredKey]);
+            $data['syncAfterCompletion'] = $view === 'home' && $settings['sync'] && $data['studyCompleted'];
+            unset($_SESSION[$studyAnsweredKey]);
+        }
     }
     if ($view === 'home') {
         $deckId = $data['deck'];
         $_SESSION['dailyDeck'] = $deckId;
-        if ($data['card'] === null) {
-            $data['dailyCompleted'] = isset($_SESSION['dailyAnswered']);
-            $data['syncAfterCompletion'] = $settings['sync'] && $data['dailyCompleted'];
-            unset($_SESSION['dailyAnswered']);
-        }
     }
 } catch (AppException | PDOException $error) {
     $errorMessage = $error instanceof AppException ? $error->getMessage() : 'Die Anmeldung ist momentan nicht verfügbar.';

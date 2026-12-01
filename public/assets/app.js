@@ -620,6 +620,7 @@ class Study {
   }
 
   async grade(payload) {
+    payload.set("count_subject_remaining", "1");
     this.setBusy(true);
     this.$feedback.hidden = false;
     this.$feedback.classList.remove("error");
@@ -1034,7 +1035,7 @@ class Navigation {
   static SELECTOR = "#app";
   static SCRIPT = "[data-app-script]";
   static ERROR = "[data-navigation-error]";
-  static DAILY_DECK = "[data-daily-deck]";
+  static STUDY_DECK = "[data-study-deck]";
   static DECK_TRANSITION = ".deck-transition";
 
   constructor($root) {
@@ -1175,10 +1176,10 @@ class Navigation {
         window.location.assign(nextUrl);
         return;
       }
-      let currentDeck = this.$root.querySelector(Navigation.DAILY_DECK)?.dataset
-        .dailyDeck;
-      let nextDeck = $next.querySelector(Navigation.DAILY_DECK)?.dataset
-        .dailyDeck;
+      let currentDeck = this.$root.querySelector(Navigation.STUDY_DECK)?.dataset
+        .studyDeck;
+      let nextDeck = $next.querySelector(Navigation.STUDY_DECK)?.dataset
+        .studyDeck;
       let $splash = page.querySelector(Navigation.DECK_TRANSITION);
       if ($splash && currentDeck !== nextDeck) {
         this.$root.before($splash);

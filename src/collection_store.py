@@ -226,7 +226,7 @@ def card_content(card):
 def study(col, deck):
     meta = metadata(deck)
     result = {
-        'deck': deck['id'], 'name': deck['name'], 'card': None,
+        'deck': deck['id'], 'name': deck['name'], 'card': None, 'remaining': 0,
         'vocabulary': meta.get('vocabulary') is True, 'focus': meta.get('focus', ''),
         'allowReversedReviews': meta.get('allowReversedReviews') is True,
     }
@@ -234,6 +234,7 @@ def study(col, deck):
         queue = col.sched.get_queued_cards()
         if not queue.cards:
             return result
+        result['remaining'] = queue.new_count + queue.learning_count + queue.review_count
         queued = queue.cards[0]
         card = col.get_card(queued.card.id)
         if card.did != deck['id']:
@@ -245,7 +246,7 @@ def study(col, deck):
     return result
 
 
-def answer_card(col, deck, request):
+def answer_card(col, deck, request, *, count_remaining):
     with selected_deck(col, deck['id']):
         card = col.sched.getCard()
         if not card or (card.did, card.id, card.reps, card.mod) != (
@@ -254,6 +255,8 @@ def answer_card(col, deck, request):
             raise Rejected('Diese Karte ist nicht mehr aktuell. Bitte die Lernrunde neu öffnen.', 409)
         card.timer_started -= max(0, min(request['elapsed'], 120))
         col.sched.answerCard(card, request['rating'])
+        if count_remaining:
+            return sum(col.sched.counts())
 
 
 def save_media(col, deck_id, extension, content):

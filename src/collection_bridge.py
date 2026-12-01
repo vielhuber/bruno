@@ -159,10 +159,10 @@ def dispatch(directory, request):
         if action == 'study':
             return study(col, deck)
         if action == 'answer':
-            answer_card(col, deck, request)
+            remaining = answer_card(col, deck, request, count_remaining=request.get('countSubjectRemaining', False))
             if request.get('daily'):
                 return {'remaining': sum(item['due'] for item in deck_list(col, owner))}
-            return None
+            return {'remaining': remaining} if remaining is not None else None
         if action == 'media-status':
             card_id = request['card']
             if col.db.scalar('select did from cards where id = ?', card_id) != deck['id']:

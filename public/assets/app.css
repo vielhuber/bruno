@@ -201,7 +201,6 @@ img, video, audio { max-width: 100%; }
 .suggestion:hover, .suggestion:focus-visible { background: var(--accent-surface); border-color: var(--accent); }
 
 .workspace.study-workspace { display: flex; flex-direction: column; padding-bottom: calc(8px + env(safe-area-inset-bottom)); }
-.study-workspace > .back-link { align-self: start; }
 .study { flex: 1; max-width: 760px; display: flex; flex-direction: column; gap: 8px; }
 .flashcard { flex: 1; display: flex; flex-direction: column; padding: clamp(16px, 3vw, 32px); background: color-mix(in srgb, var(--surface) 74%, transparent); }
 .flashcard > [data-study-hint] { align-self: end; }

@@ -49,6 +49,7 @@ $label = match ($view) {
     'profile' => 'Mein Profil',
     default => 'START',
 };
+$studyView = $view === 'home' || $view === 'study';
 $editorValues = $_POST + ($deckEditor ?? []);
 $selectedType = input($editorValues, key: 'type') ?: ($deckId === 0 ? 'vocabulary' : 'topic');
 if ($view === 'create' && !isset($editorValues['type'])) {
@@ -73,12 +74,12 @@ if ($view === 'create' && !isset($editorValues['type'])) {
     <link rel="icon" type="image/svg+xml" href="/assets/icon.svg?v=4">
     <link rel="apple-touch-icon" href="/assets/icon-192.png?v=4">
     <link rel="manifest" href="/manifest.webmanifest?v=4">
-    <link rel="stylesheet" href="/assets/app.css?v=61">
+    <link rel="stylesheet" href="/assets/app.css?v=62">
     <script defer src="/assets/canvas-confetti-1.9.4.js"></script>
-    <script defer src="/assets/app.js?v=54" data-app-script></script>
+    <script defer src="/assets/app.js?v=55" data-app-script></script>
 </head>
 <body class="<?= $account === null ? 'guest' : 'signed-in' ?>">
-<?php if ($view === 'home' && isset($data['card'])): ?>
+<?php if ($studyView && isset($data['card'])): ?>
     <div class="deck-transition" role="status"><?= escape($data['name']) ?></div>
 <?php endif; ?>
 <div id="app">
@@ -152,7 +153,7 @@ if ($view === 'create' && !isset($editorValues['type'])) {
             </div>
         </aside>
         <div class="mobile-menu-backdrop" data-mobile-menu-backdrop aria-hidden="true"></div>
-        <main class="workspace<?= in_array($view, ['home', 'study'], strict: true) && isset($data['card']) ? ' study-workspace' : '' ?>"
+        <main class="workspace<?= $studyView && isset($data['card']) ? ' study-workspace' : '' ?>"
             id="main" tabindex="-1" <?= isset($data['reviewRating']) ? 'data-review-rating="' . $data['reviewRating'] . '"' : '' ?>>
             <?php if ($flash !== ''): ?><p class="notice" role="status"><?= escape($flash) ?></p><?php endif; ?>
             <?php if ($errorMessage !== ''): ?><p class="notice error" role="alert"><?= escape($errorMessage) ?></p><?php endif; ?>
@@ -450,12 +451,11 @@ if ($view === 'create' && !isset($editorValues['type'])) {
                 case 'home':
                 case 'study': ?>
                 <?php
-                    $daily = $view === 'home';
                     $card = $data['card'];
-                    $studyUrl = $daily ? '/' : $route('study', $deckId);
+                    $studyUrl = $view === 'home' ? '/' : $route('study', $deckId);
                     ?>
-                <?php if ($daily && !$card): ?>
-                    <article class="daily-complete" <?= $data['dailyCompleted'] ? 'data-celebrate-completion' : '' ?>>
+                <?php if (!$card): ?>
+                    <article class="daily-complete" <?= $data['studyCompleted'] ? 'data-celebrate-completion' : '' ?>>
                         <img src="/assets/bruno-pause.svg?v=2" width="400" height="264" alt="Bruno schläft in seiner Hängematte">
                         <div>
                             <h1>Alles geschafft.</h1>
@@ -465,28 +465,17 @@ if ($view === 'create' && !isset($editorValues['type'])) {
                             <?php endif; ?>
                         </div>
                     </article>
-                    <?php break; ?>
-                <?php endif; ?>
-                <?php if (!$daily): ?>
-                    <a class="back-link" href="<?= $route('review') ?>"><?= $actionLabel(text: 'Fach wählen', emoji: '⬅️') ?></a>
-                <?php endif; ?>
-                <header class="screen-header<?= $daily ? ' daily-header' : '' ?>" <?= $daily ? 'data-daily-deck="' . $deckId . '"' : '' ?>>
-                    <div>
-                        <h1><?= escape($data['name']) ?></h1>
-                        <?php if ($card && ($data['vocabulary'] || $data['reversed'])): ?>
-                            <p class="small muted"><?= $data['reversed'] ? '(Rückseite)' : 'Vorderseite zuerst' ?></p>
-                        <?php endif; ?>
-                    </div>
-                    <?php if ($daily): ?>
-                        <p class="daily-counter" role="status" data-remaining="<?= $data['remaining'] ?>"><strong data-study-remaining><?= $data['remaining'] ?></strong> offen</p>
-                    <?php endif; ?>
-                </header>
-                <?php if (!$card): ?>
-                    <article class="panel empty"><h2>Keine Karten fällig.</h2>
-                        <a class="button primary" href="<?= $route('review') ?>"><?= $actionLabel(text: 'Fach wählen', emoji: '🔁') ?></a>
-                    </article>
                 <?php endif; ?>
                 <?php if ($card): ?>
+                    <header class="screen-header daily-header" data-study-deck="<?= escape($view . ':' . $deckId) ?>">
+                        <div>
+                            <h1><?= escape($data['name']) ?></h1>
+                            <?php if ($data['vocabulary'] || $data['reversed']): ?>
+                                <p class="small muted"><?= $data['reversed'] ? '(Rückseite)' : 'Vorderseite zuerst' ?></p>
+                            <?php endif; ?>
+                        </div>
+                        <p class="daily-counter" role="status" data-remaining="<?= $data['remaining'] ?>"><strong data-study-remaining><?= $data['remaining'] ?></strong> offen</p>
+                    </header>
                     <?php
                     $cardFields = ['deck' => $deckId, 'card' => $card['id'], 'reps' => $card['reps'], 'modified' => $card['modified']];
                     $shown = time();
