@@ -11,13 +11,11 @@ require __DIR__ . '/../src/bootstrap.php';
 const REVIEW_BLOCK_SIZE = 4;
 const REVIEW_CYCLE_BLOCKS = 3;
 const REVIEW_RATINGS = [1 => 'Nochmal', 2 => 'Schwer', 3 => 'Gut', 4 => 'Einfach'];
-const PENDING_MEDIA_STATES = ['queued', 'submitting', 'working'];
-const MEDIA_STAGE_LABELS = [
-    'queued' => 'Wartet auf Start.',
-    'submitting' => 'Wird erstellt …',
-    'working' => 'In Bearbeitung …',
-    'failed' => 'Generierung fehlgeschlagen.',
-    'unknown' => 'Auftragsstatus unklar. Kein neuer Auftrag.',
+const PENDING_MNEMONIC_STATES = ['queued', 'working'];
+const MNEMONIC_STAGE_LABELS = [
+    'queued' => 'Merksatz steht noch aus.',
+    'working' => 'Merksatz wird erstellt …',
+    'failed' => 'Merksatz konnte nicht erstellt werden.',
 ];
 const LOGIN_COOKIE = '__Host-bruno-login';
 const LOGIN_LIFETIME = 30 * 24 * 60 * 60;
@@ -60,7 +58,7 @@ $ajaxSync = false;
 $ajaxReview = false;
 $view = 'home';
 $deckId = 0;
-$settings = ['ai' => $config['ai_key'] !== '', 'fal' => $config['fal_key'] !== '', 'sync' => $sync->isConfigured()];
+$settings = ['ai' => $config['ai_key'] !== '', 'sync' => $sync->isConfigured()];
 $errorMessage = '';
 $data = [];
 
@@ -215,6 +213,9 @@ try {
         unset($_SESSION['flash']);
     }
     $deckId = (int) input($_POST + $_GET, key: 'deck');
+    if (in_array($view, ['learn', 'lesson'], strict: true) && in_array($_SERVER['REQUEST_METHOD'], ['GET', 'HEAD'], strict: true)) {
+        go($view === 'lesson' && $deckId > 0 ? 'deck' : 'review', $view === 'lesson' ? max(0, $deckId) : 0);
+    }
     $cookie = $_COOKIE[LOGIN_COOKIE] ?? null;
     $loginToken = is_string($cookie) ? $cookie : '';
     $legacyAccount = $_SESSION['account'] ?? null;
@@ -255,8 +256,8 @@ try {
         session_write_close();
         $status = $anki->call('media-status', $request + ['card' => $cardId]);
         respond($status + [
-            'pending' => in_array($status['state'], PENDING_MEDIA_STATES, strict: true),
-            'label' => MEDIA_STAGE_LABELS[$status['state']] ?? '',
+            'pending' => in_array($status['state'], PENDING_MNEMONIC_STATES, strict: true),
+            'label' => MNEMONIC_STAGE_LABELS[$status['state']] ?? '',
         ]);
     }
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -391,7 +392,7 @@ try {
             if ($cardCount === false) {
                 throw new AppException('Bitte eine Kartenanzahl zwischen 1 und ' . Gateway::MAX_CARD_COUNT . ' eingeben.', 422);
             }
-            $owned = $deckId ? $anki->call('lesson', $request) : null;
+            $owned = $deckId ? $anki->call('deck-info', $request) : null;
             $title = $owned['name'] ?? $readDeckTitle($_POST);
             $focus = input($_POST, key: 'focus', maximum: 2000);
             $type = input($_POST, key: 'type');
@@ -400,9 +401,6 @@ try {
             }
             if (isset($owned['vocabulary']) && $owned['vocabulary'] !== ($type === 'vocabulary')) {
                 throw new AppException('Der Kartentyp muss zum bestehenden Stapel passen.', 422);
-            }
-            if (array_intersect($owned['jobs'] ?? [], ['queued', 'submitting', 'working'])) {
-                throw new AppException('Bitte warten, bis die Medien des Stapels fertig sind.', 409);
             }
             if ($deckId === 0) {
                 $anki->call('check-deck-title', $request + ['title' => $title]);
@@ -422,10 +420,8 @@ try {
                     'extension' => $document->extension,
                     'mime' => $document->mime,
                     'data' => base64_encode($document->contents()),
-                    'type' => $type === 'test' ? 'Test' : 'Lernvorlage',
                 ];
             }
-            $previousLesson = $owned['text'] ?? '';
             $_SESSION['deckDraft'] = [
                 'id' => bin2hex(random_bytes(16)),
                 'generating' => true,
@@ -436,8 +432,6 @@ try {
                     'title' => $title,
                     'focus' => $focus,
                     'vocabulary' => $type === 'vocabulary',
-                    'previousLesson' => $previousLesson,
-                    'lesson' => $previousLesson,
                     'cards' => [],
                     'documents' => $sources,
                 ],
@@ -481,12 +475,11 @@ try {
                         }
                         $documents[] = new Upload(stream_get_meta_data($file)['uri'], $source['mime'], $source['extension']);
                     }
-                    $content = $gateway->create(
+                    $cards = $gateway->create(
                         title: $payload['title'],
                         focus: $payload['focus'],
                         type: $draft['type'],
                         documents: $documents,
-                        previousLesson: $payload['lesson'],
                         cardCount: $batchSize,
                         previousCards: $payload['cards'],
                     );
@@ -495,34 +488,21 @@ try {
                         fclose($file);
                     }
                 }
-                $payload['lesson'] = $content['lesson'];
-                $payload['cards'] = array_merge($payload['cards'], $content['cards']);
+                $payload['cards'] = array_merge($payload['cards'], $cards);
                 $draft['payload'] = $payload;
-                $draft['generating'] = count($content['cards']) === $batchSize && count($payload['cards']) < $draft['cardCount'];
+                $draft['generating'] = count($cards) === $batchSize && count($payload['cards']) < $draft['cardCount'];
                 $_SESSION['deckDraft'] = $draft;
                 go('preview');
             }
             if ($draft['generating']) {
                 throw new AppException('Bitte warten, bis die Vorschau fertig ist.', 409);
             }
-            $result = $anki->call('generate', $draft['payload'] + ['owner' => $account->id]);
+            $payload = $draft['payload'];
+            unset($payload['documents'], $payload['lesson'], $payload['previousLesson']);
+            $result = $anki->call('generate', $payload + ['owner' => $account->id]);
             unset($_SESSION['deckDraft']);
             $_SESSION['flash'] = $result['added'] . ' neue Karte(n) gespeichert. Bestehende Wiederholungen bleiben erhalten.';
-            go('lesson', $result['id']);
-        }
-
-        if ($view === 'lesson' && $verb === 'queue') {
-            $_SESSION['flash'] = 'Dieses Formular ist nicht mehr aktuell. Es wurde nichts beauftragt.';
-            go('lesson', $deckId);
-        }
-
-        if ($verb === 'queue-video') {
-            if (!$settings['fal']) {
-                throw new AppException('fal.ai ist noch nicht eingerichtet.', 503);
-            }
-            $anki->call('queue-video', $request);
-            $_SESSION['flash'] = 'Video beauftragt. Die Generierung läuft im Hintergrund.';
-            go('lesson', $deckId);
+            go('deck', $result['id']);
         }
 
         if ($verb === 'grade') {
@@ -658,9 +638,6 @@ try {
         }
         header('Accept-Ranges: bytes');
         header('Content-Length: ' . $remaining);
-        if ($media['attachment']) {
-            header('Content-Disposition: attachment; filename="' . $file . '"');
-        }
         if ($_SERVER['REQUEST_METHOD'] !== 'HEAD') {
             fseek($stream, $start);
             while ($remaining > 0 && !feof($stream)) {
@@ -684,9 +661,8 @@ try {
         'users' => ['users' => $credentials->accounts()],
         'preview' => ['draft' => $_SESSION['deckDraft']],
         'home' => study($anki, ['deck' => $_SESSION['dailyDeck'] ?? 0] + $request, daily: true),
-        'decks', 'create', 'learn', 'review' => ['decks' => $anki->call('list', $request)],
+        'decks', 'create', 'review' => ['decks' => $anki->call('list', $request)],
         'deck' => $anki->call('deck-cards', $request),
-        'lesson' => ['lesson' => $anki->call('lesson', $request)],
         'study' => study($anki, $request),
         'maintenance' => $loadMaintenance(),
         default => throw new AppException('Diese Seite gibt es nicht.', 404),

@@ -694,8 +694,6 @@ class MediaStatus {
 
   ready() {
     let $stage = this.$root.querySelector("[data-media-stage]");
-    let $progress = this.$root.querySelector("[data-mnemonic-progress]");
-    let $problems = this.$root.querySelector("[data-mnemonic-problems]");
     let $text = this.$root.querySelector("[data-mnemonic-text]");
     let check = async () => {
       if (!this.$root.isConnected) return;
@@ -712,39 +710,13 @@ class MediaStatus {
           }
           if (response.ok) {
             let result = await response.json();
-            if (
-              this.$root.hasAttribute("data-watch-video") &&
-              !result.pending
-            ) {
-              if (navigation.request) {
-                window.setTimeout(check, MediaStatus.CHECK_INTERVAL);
-                return;
-              }
-              await navigation.open(new URL(window.location.href), {
-                replace: true,
-                keepScroll: true,
-              });
-              return;
-            }
             if ($stage && $stage.textContent !== result.label) {
               $stage.textContent = result.label;
-            }
-            if ($progress && result.mnemonics) {
-              let { total, texts, ready, pending, failed } = result.mnemonics;
-              let progress = `${texts} von ${total} Merksätze · ${ready} von ${total} Merkbilder`;
-              if ($progress.textContent !== progress) {
-                $progress.textContent = progress;
-              }
-              let problems =
-                (pending ? `${pending} Merksätze ausstehend. ` : "") +
-                (failed ? `${failed} Merksätze fehlgeschlagen.` : "");
-              if ($problems.textContent !== problems)
-                $problems.textContent = problems;
             }
             if ($text && result.text && $text.textContent !== result.text) {
               $text.textContent = result.text;
             }
-            if (!result.pending && !result.mnemonics?.pending) {
+            if (!result.pending) {
               return;
             }
           }
@@ -1084,10 +1056,7 @@ class Navigation {
     backgroundMusic.update(this.$root.querySelector(BackgroundMusic.CONTROL));
   }
 
-  async open(
-    url,
-    { body, replace = false, startRecording = false, keepScroll = false } = {},
-  ) {
+  async open(url, { body, replace = false, startRecording = false } = {}) {
     this.request?.controller.abort();
     let controller = new AbortController();
     let request = { controller, post: Boolean(body) };
@@ -1167,16 +1136,14 @@ class Navigation {
         );
       }
       this.mount(startRecording);
-      if (!keepScroll) {
-        let $anchor = document.getElementById(nextUrl.hash.slice(1));
-        (
-          $anchor ??
-          this.$root.querySelector("[autofocus]") ??
-          this.$root.querySelector("main")
-        ).focus({ preventScroll: true });
-        if ($anchor) $anchor.scrollIntoView();
-        if (!$anchor) window.scrollTo(0, 0);
-      }
+      let $anchor = document.getElementById(nextUrl.hash.slice(1));
+      (
+        $anchor ??
+        this.$root.querySelector("[autofocus]") ??
+        this.$root.querySelector("main")
+      ).focus({ preventScroll: true });
+      if ($anchor) $anchor.scrollIntoView();
+      if (!$anchor) window.scrollTo(0, 0);
     } catch {
       if (controller.signal.aborted) return;
       let $notice = document.createElement("p");

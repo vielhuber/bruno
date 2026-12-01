@@ -12,11 +12,11 @@ from anki.sync_pb2 import SyncAuth
 
 from collection_store import (
     Rejected, answer_card, card_content, card_mnemonic_status, collection, deck_list, ensure_deck_name_available,
-    generate, lesson, mark_vocabulary_decks, media_path, metadata, owned_deck, queue_video, save_deck,
+    generate, mark_vocabulary_decks, media_path, metadata, owned_deck, save_deck,
     study, writable_deck,
 )
-from media_jobs import VIDEO_ENDPOINT, VIDEO_USD_PER_CLIP, generate_hint_image, generation_backlog, run_jobs
-from mnemonic_jobs import claim_mnemonics, finish_mnemonics, mnemonic_progress
+from media_jobs import generate_hint_image
+from mnemonic_jobs import claim_mnemonics, finish_mnemonics, mnemonic_backlog, mnemonic_progress
 
 
 def backup(col, directory, manual=False):
@@ -77,8 +77,6 @@ def sync(col, directory, request):
 
 def dispatch(directory, request):
     action = request['action']
-    if action == 'jobs':
-        return run_jobs(directory, request['falKey'])
     if action == 'generate-hint-image':
         return generate_hint_image(directory, request)
     with collection(directory) as col:
@@ -89,7 +87,7 @@ def dispatch(directory, request):
         if action == 'mark-vocabulary-decks':
             return mark_vocabulary_decks(col)
         if action == 'cron-backlog':
-            return generation_backlog(col)
+            return mnemonic_backlog(col)
         if action == 'claim-mnemonics':
             return claim_mnemonics(col)
         if action == 'finish-mnemonics':
@@ -121,6 +119,8 @@ def dispatch(directory, request):
         if action == 'generate':
             return generate(col, owner, request)
         deck = owned_deck(col, request['deck'], owner)
+        if action == 'deck-info':
+            return {'name': deck['name'], 'vocabulary': metadata(deck).get('vocabulary')}
         if action in {'deck-cards', 'rename-deck', 'delete-deck'} and '::' in deck['name']:
             raise Rejected('Stapel nicht gefunden.', 404)
         if action == 'deck-cards':
@@ -128,6 +128,7 @@ def dispatch(directory, request):
             return {
                 'name': deck['name'],
                 'cards': [card_content(col.get_card(card_id)) | {'id': card_id} for card_id in card_ids],
+                'mnemonicProgress': mnemonic_progress(col, deck),
             }
         if action == 'rename-deck':
             ensure_deck_name_available(col, request['title'], deck['id'])
@@ -153,17 +154,8 @@ def dispatch(directory, request):
             if request.get('daily'):
                 return {'remaining': sum(item['due'] for item in deck_list(col, owner))}
             return None
-        if action == 'lesson':
-            material = lesson(col, deck)
-            material['estimatedVideoCost'] = VIDEO_USD_PER_CLIP
-            material['mnemonicProgress'] = mnemonic_progress(col, deck)
-            return material
         if action == 'media-status':
-            if not (card_id := request['card']):
-                return {
-                    'state': metadata(deck).get('jobs', {}).get('video', {}).get('state', ''),
-                    'mnemonics': mnemonic_progress(col, deck),
-                }
+            card_id = request['card']
             if col.db.scalar('select did from cards where id = ?', card_id) != deck['id']:
                 raise Rejected('Karte nicht gefunden.', 404)
             anki_card = col.get_card(card_id)
@@ -171,8 +163,6 @@ def dispatch(directory, request):
                 'state': card_mnemonic_status(col, deck, anki_card)['mnemonicState'],
                 'text': card_content(anki_card)['hint'],
             }
-        if action == 'queue-video':
-            return queue_video(col, deck, VIDEO_ENDPOINT)
         if action == 'media':
             return media_path(col, deck, request['file'], request.get('card'))
         raise Rejected('Unbekannte Anki-Aktion.', 400)

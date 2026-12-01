@@ -43,8 +43,7 @@ $label = match ($view) {
     'deck' => $data['name'],
     'create' => 'Stapel erstellen',
     'preview' => 'Kartenvorschau',
-    'review', 'study' => 'Wiederholen',
-    'learn', 'lesson' => 'Lernen',
+    'review', 'study' => 'Fach wählen',
     'maintenance' => 'Wartung',
     'users' => 'Benutzer',
     'profile' => 'Mein Profil',
@@ -73,9 +72,9 @@ if ($view === 'create' && !isset($_POST['type'])) {
     <link rel="icon" type="image/svg+xml" href="/assets/icon.svg?v=4">
     <link rel="apple-touch-icon" href="/assets/icon-192.png?v=4">
     <link rel="manifest" href="/manifest.webmanifest?v=4">
-    <link rel="stylesheet" href="/assets/app.css?v=54">
+    <link rel="stylesheet" href="/assets/app.css?v=55">
     <script defer src="/assets/canvas-confetti-1.9.4.js"></script>
-    <script defer src="/assets/app.js?v=47" data-app-script></script>
+    <script defer src="/assets/app.js?v=48" data-app-script></script>
 </head>
 <body class="<?= $account === null ? 'guest' : 'signed-in' ?>">
 <div id="app">
@@ -125,11 +124,8 @@ if ($view === 'create' && !isset($_POST['type'])) {
                     <a href="<?= $route('create') ?>" <?= in_array($view, ['create', 'preview'], strict: true) ? 'aria-current="page"' : '' ?>>
                         <?= $actionLabel(text: 'Erstellen', emoji: '✨') ?>
                     </a>
-                    <a href="<?= $route('learn') ?>" <?= in_array($view, ['learn', 'lesson'], strict: true) ? 'aria-current="page"' : '' ?>>
-                        <?= $actionLabel(text: 'Lernen', emoji: '📚') ?>
-                    </a>
                     <a href="<?= $route('review') ?>" <?= in_array($view, ['review', 'study'], strict: true) ? 'aria-current="page"' : '' ?>>
-                        <?= $actionLabel(text: 'Wiederholen', emoji: '🔁') ?>
+                        <?= $actionLabel(text: 'Fach wählen', emoji: '🔁') ?>
                     </a>
                     <form class="sidebar-sync" method="post" action="<?= $route('maintenance') ?>#sync" data-sync-shortcut>
                         <?php $hidden(verb: 'sync-now'); ?>
@@ -159,7 +155,6 @@ if ($view === 'create' && !isset($_POST['type'])) {
 
             <?php switch ($view):
                 case 'decks':
-                case 'learn':
                 case 'review': ?>
                 <?php
                     $management = $view === 'decks';
@@ -219,7 +214,7 @@ if ($view === 'create' && !isset($_POST['type'])) {
                                         <span class="badge">Keine Karten fällig</span>
                                     <?php endif; ?>
                                     <?php if (!$management && !$notDue): ?>
-                                        <a class="button primary" href="<?= $route($review ? 'study' : 'lesson', $deck['id']) ?>"><?= $actionLabel(text: $label, emoji: $review ? '🔁' : '📚') ?></a>
+                                        <a class="button primary" href="<?= $route('study', $deck['id']) ?>"><?= $actionLabel(text: 'Starten', emoji: '🔁') ?></a>
                                     <?php endif; ?>
                                 </div>
                             </article>
@@ -228,12 +223,17 @@ if ($view === 'create' && !isset($_POST['type'])) {
                 <?php endif; ?>
             <?php break;
                 case 'deck': ?>
-                <?php $cardCount = count($data['cards']); ?>
+                <?php
+                    $cardCount = count($data['cards']);
+                    $progress = $data['mnemonicProgress'];
+                    ?>
                 <a class="back-link" href="<?= $route('decks') ?>"><?= $actionLabel(text: 'Stapel verwalten', emoji: '⬅️') ?></a>
                 <header class="screen-header">
                     <div><h1><?= escape($label) ?></h1><p class="small muted"><?= $cardCount ?> <?= $cardCount === 1 ? 'Karte' : 'Karten' ?></p></div>
-                    <a class="button secondary" href="<?= $route('lesson', $deckId) ?>"><?= $actionLabel(text: 'Lernmaterial', emoji: '📚') ?></a>
                 </header>
+                <?php if ($progress['total'] > 0): ?>
+                    <p class="muted small mnemonic-progress"><?= $progress['texts'] ?> von <?= $progress['total'] ?> Merksätze · <?= $progress['ready'] ?> von <?= $progress['total'] ?> Merkbilder</p>
+                <?php endif; ?>
                 <?php if ($cardCount === 0): ?>
                     <p class="panel muted">Noch keine Karten.</p>
                 <?php endif; ?>
@@ -388,10 +388,6 @@ if ($view === 'create' && !isset($_POST['type'])) {
                 <?php endif; ?>
                 <?php if (!$generating): ?>
                     <div class="deck-grid">
-                        <section class="panel form-grid">
-                            <h2>Lerntext</h2>
-                            <p class="preline"><?= escape($proposal['lesson']) ?></p>
-                        </section>
                         <?php foreach ($proposal['cards'] as $index => $card): ?>
                             <article class="panel form-grid">
                                 <h2>Karte <?= $index + 1 ?></h2>
@@ -422,72 +418,6 @@ if ($view === 'create' && !isset($_POST['type'])) {
                 </div>
                 <?php if ($autoGenerate): ?></noscript><?php endif; ?>
             <?php break;
-                case 'lesson': ?>
-                <?php
-                $lesson = $data['lesson'];
-                    $videoState = $lesson['jobs']['video'] ?? '';
-                    $videoPending = in_array($videoState, PENDING_MEDIA_STATES, strict: true);
-                    $mnemonicProgress = $lesson['mnemonicProgress'];
-                    $canGenerateVideo = in_array($videoState, ['', 'failed', 'ready'], strict: true)
-                        && $settings['fal'] && $lesson['text'] !== '';
-                    ?>
-                <a class="back-link" href="<?= $route('learn') ?>"><?= $actionLabel(text: 'Lernen', emoji: '⬅️') ?></a>
-                <header class="screen-header">
-                    <div><p class="eyebrow">Lernen</p><h1><?= escape($lesson['name']) ?></h1></div>
-                </header>
-                <article class="panel lesson" <?= $videoPending || $mnemonicProgress['pending'] > 0 ? 'data-media-status="' . $route('media-status', $deckId) . '"' : '' ?> <?= $videoPending ? 'data-watch-video' : '' ?>>
-                    <h2>Lerntext</h2>
-                    <p class="preline"><?= escape($lesson['text'] ?: 'Kein Lerntext vorhanden.') ?></p>
-                    <?php if ($lesson['audio'] !== ''): ?>
-                        <section class="lesson-media">
-                            <h3>Audio</h3>
-                            <audio controls preload="metadata" src="<?= $mediaUrl($deckId, $lesson['audio']) ?>"></audio>
-                        </section>
-                    <?php endif; ?>
-                    <section class="lesson-media">
-                        <h3>Video</h3>
-                        <?php if ($lesson['video'] !== ''): ?>
-                            <video controls preload="metadata" playsinline src="<?= $mediaUrl($deckId, $lesson['video']) ?>"></video>
-                        <?php endif; ?>
-                        <?php if (isset(MEDIA_STAGE_LABELS[$videoState])): ?>
-                            <p class="muted small" role="status" data-media-stage><?= MEDIA_STAGE_LABELS[$videoState] ?></p>
-                        <?php endif; ?>
-                        <?php if ($canGenerateVideo): ?>
-                            <?php
-                                $videoLabel = $lesson['video'] === '' ? 'Video generieren' : 'Video neu generieren';
-                            $price = number_format($lesson['estimatedVideoCost'], decimals: 2, decimal_separator: ',');
-                            ?>
-                            <form method="post" action="<?= $route('lesson', $deckId) ?>">
-                                <?php $hidden(verb: 'queue-video', fields: ['deck' => $deckId]); ?>
-                                <button class="button secondary" type="submit"><?= $actionLabel(text: $videoLabel . ' (ca. ' . $price . "\u{00A0}" . 'US-$)', emoji: '🎬') ?></button>
-                            </form>
-                        <?php endif; ?>
-                        <?php if ($lesson['video'] === '' && $videoState === '' && !$canGenerateVideo): ?>
-                            <p class="muted small">Noch nicht verfügbar.</p>
-                        <?php endif; ?>
-                    </section>
-                    <?php if ($mnemonicProgress['total'] > 0): ?>
-                        <section class="lesson-media">
-                            <h3>Eselsbrücken</h3>
-                            <p class="muted small" role="status" data-mnemonic-progress><?= $mnemonicProgress['texts'] ?> von <?= $mnemonicProgress['total'] ?> Merksätze · <?= $mnemonicProgress['ready'] ?> von <?= $mnemonicProgress['total'] ?> Merkbilder</p>
-                            <p class="muted small" role="status" data-mnemonic-problems><?= $mnemonicProgress['pending'] ? $mnemonicProgress['pending'] . ' Merksätze ausstehend. ' : '' ?><?= $mnemonicProgress['failed'] ? $mnemonicProgress['failed'] . ' Merksätze fehlgeschlagen.' : '' ?></p>
-                        </section>
-                    <?php endif; ?>
-                    <?php if ($lesson['sources']): ?>
-                        <section class="lesson-media"><h3>Lernvorlagen</h3>
-                            <ul>
-                                <?php foreach ($lesson['sources'] as $index => $source): ?>
-                                <li><a href="<?= $mediaUrl($deckId, $source['file']) ?>"><?= escape($source['type']) ?><?= count($lesson['sources']) > 1 ? ' ' . ($index + 1) : '' ?> herunterladen</a></li>
-                            <?php endforeach; ?>
-                            </ul>
-                        </section>
-                    <?php endif; ?>
-                </article>
-                <div class="inline-actions page-actions">
-                    <a class="button secondary" href="<?= $route('create', $deckId) ?>"><?= $actionLabel(text: 'Karten ergänzen', emoji: '➕') ?></a>
-                    <a class="button primary" href="<?= $route('study', $deckId) ?>"><?= $actionLabel(text: 'Jetzt wiederholen', emoji: '🔁') ?></a>
-                </div>
-            <?php break;
                 case 'home':
                 case 'study': ?>
                 <?php
@@ -509,11 +439,10 @@ if ($view === 'create' && !isset($_POST['type'])) {
                     <?php break; ?>
                 <?php endif; ?>
                 <?php if (!$daily): ?>
-                    <a class="back-link" href="<?= $route('review') ?>"><?= $actionLabel(text: 'Wiederholen', emoji: '⬅️') ?></a>
+                    <a class="back-link" href="<?= $route('review') ?>"><?= $actionLabel(text: 'Fach wählen', emoji: '⬅️') ?></a>
                 <?php endif; ?>
                 <header class="screen-header<?= $daily ? ' daily-header' : '' ?>" <?= $daily ? 'data-daily-deck="' . $deckId . '"' : '' ?>>
                     <div>
-                        <?php if (!$daily): ?><p class="eyebrow">Wiederholen</p><?php endif; ?>
                         <h1><?= escape($data['name']) ?></h1>
                         <?php if ($card && ($data['vocabulary'] || $data['reversed'])): ?>
                             <p class="small muted"><?= $data['reversed'] ? '(Rückseite)' : 'Vorderseite zuerst' ?></p>
@@ -522,13 +451,10 @@ if ($view === 'create' && !isset($_POST['type'])) {
                     <?php if ($daily): ?>
                         <p class="daily-counter" role="status" data-remaining="<?= $data['remaining'] ?>"><strong data-study-remaining><?= $data['remaining'] ?></strong> offen</p>
                     <?php endif; ?>
-                    <?php if (!$daily): ?>
-                        <a class="button secondary" href="<?= $route('lesson', $deckId) ?>"><?= $actionLabel(text: 'Lernen', emoji: '📚') ?></a>
-                    <?php endif; ?>
                 </header>
                 <?php if (!$card): ?>
                     <article class="panel empty"><h2>Keine Karten fällig.</h2>
-                        <a class="button primary" href="<?= $route('review') ?>"><?= $actionLabel(text: 'Zur Wiederholung', emoji: '🔁') ?></a>
+                        <a class="button primary" href="<?= $route('review') ?>"><?= $actionLabel(text: 'Fach wählen', emoji: '🔁') ?></a>
                     </article>
                 <?php endif; ?>
                 <?php if ($card): ?>
@@ -540,7 +466,7 @@ if ($view === 'create' && !isset($_POST['type'])) {
                     $canGrade = $settings['ai'] && $card['question'] !== '' && $card['answer'] !== '';
                     $canGenerateImage = $settings['ai'] && $card['canGenerateImage'] && $card['image'] === '' && $data['hintText'] !== '';
                     $mnemonicState = $card['mnemonicState'];
-                    $mnemonicPending = in_array($mnemonicState, PENDING_MEDIA_STATES, strict: true);
+                    $mnemonicPending = in_array($mnemonicState, PENDING_MNEMONIC_STATES, strict: true);
                     $hasMnemonic = $card['hint'] !== '' || $mnemonicState !== '' || $card['image'] !== '' || $canGenerateImage;
                     ?>
                     <div class="study" data-study>
@@ -582,8 +508,8 @@ if ($view === 'create' && !isset($_POST['type'])) {
                                 <div id="study-mnemonic" class="mnemonic" <?= $data['hintUsed'] ? '' : 'hidden' ?> data-study-mnemonic <?= $mnemonicPending ? 'data-media-status="' . $route('media-status', $deckId, ['card' => $card['id']]) . '"' : '' ?>>
                                     <div data-mnemonic-details hidden>
                                         <p data-mnemonic-text><?= escape($card['hint']) ?></p>
-                                        <?php if (isset(MEDIA_STAGE_LABELS[$mnemonicState])): ?>
-                                            <p class="small muted" role="status" data-media-stage><?= MEDIA_STAGE_LABELS[$mnemonicState] ?></p>
+                                        <?php if (isset(MNEMONIC_STAGE_LABELS[$mnemonicState])): ?>
+                                            <p class="small muted" role="status" data-media-stage><?= MNEMONIC_STAGE_LABELS[$mnemonicState] ?></p>
                                         <?php endif; ?>
                                     </div>
                                     <?php if ($card['image'] !== '' || $canGenerateImage): ?>

@@ -4,21 +4,26 @@ declare(strict_types=1);
 
 namespace Bruno;
 
-$generationLabels = ['text' => 'Merksätze', 'video' => 'Lernvideos', 'audio' => 'Audio'];
 $backlogLabels = [
     'queued' => 'wartend', 'working' => 'in Bearbeitung',
-    'failed' => 'fehlgeschlagen', 'unknown' => 'mit unklarem Status',
+    'failed' => 'fehlgeschlagen',
 ];
-$jobLabels = ['media' => 'Medien und Merksätze', 'sync' => 'Anki-Sync', 'backup' => 'Backups'];
+$jobLabels = ['media' => 'Merksätze', 'sync' => 'Anki-Sync', 'backup' => 'Backups'];
 $runLabels = [
     'started' => 'Gestartet, kein Abschluss erfasst',
     'success' => 'Erfolgreich', 'skipped' => 'Übersprungen', 'warning' => 'Mit Hinweisen', 'failed' => 'Fehlgeschlagen',
 ];
 $resultLabels = [
-    'mnemonics' => 'Merksätze gespeichert', 'videos' => 'Lernvideos gespeichert',
-    'audios' => 'Audios gespeichert', 'processed' => 'Medienaufträge bearbeitet', 'issues' => 'Aufträge mit Problemen',
+    'mnemonics' => 'Merksätze gespeichert', 'issues' => 'Aufträge mit Problemen',
 ];
 $number = static fn (int $value): string => number_format($value, thousands_separator: '.');
+$backlog = $data['backlog'];
+$breakdown = [];
+foreach ($backlogLabels as $field => $description) {
+    if ($backlog[$field] ?? 0) {
+        $breakdown[] = $number($backlog[$field]) . ' ' . $description;
+    }
+}
 $berlin = new \DateTimeZone('Europe/Berlin');
 $formatTime = static function (int $timestamp) use ($berlin): string {
     $instant = (new \DateTimeImmutable('@' . $timestamp))->setTimezone($berlin);
@@ -33,37 +38,23 @@ $formatTime = static function (int $timestamp) use ($berlin): string {
 <div class="deck-grid">
     <section aria-labelledby="cron-backlog">
         <header class="section-header"><h3 id="cron-backlog">Noch zu generieren</h3></header>
-        <?php if ($data['backlog'] === null): ?>
+        <?php if ($backlog === null): ?>
             <p class="panel muted">Der Generierungsstand ist gerade nicht verfügbar.</p>
         <?php endif; ?>
-        <?php if ($data['backlog'] !== null): ?>
+        <?php if ($backlog !== null): ?>
             <div class="panel backup-list">
                 <table aria-labelledby="cron-backlog">
                     <thead><tr><th scope="col">Aufträge</th><th scope="col">Noch offen</th><th scope="col">Fertig</th></tr></thead>
                     <tbody>
-                        <?php foreach ($generationLabels as $kind => $title): ?>
-                            <?php
-                            $counts = $data['backlog'][$kind];
-                            if ($kind === 'audio' && !$counts['missing'] && !$counts['ready']) {
-                                continue;
-                            }
-                            $breakdown = [];
-                            foreach ($backlogLabels as $field => $description) {
-                                if ($counts[$field]) {
-                                    $breakdown[] = $number($counts[$field]) . ' ' . $description;
-                                }
-                            }
-                            ?>
-                            <tr>
-                                <td><strong><?= $title ?></strong><?php if ($breakdown !== []): ?><br><span class="small muted"><?= implode(' · ', $breakdown) ?></span><?php endif; ?></td>
-                                <td><strong><?= $number($counts['missing']) ?></strong></td>
-                                <td><?= $number($counts['ready']) ?></td>
-                            </tr>
-                        <?php endforeach; ?>
+                        <tr>
+                            <td><strong>Merksätze</strong><?php if ($breakdown !== []): ?><br><span class="small muted"><?= implode(' · ', $breakdown) ?></span><?php endif; ?></td>
+                            <td><strong><?= $number($backlog['missing']) ?></strong></td>
+                            <td><?= $number($backlog['ready']) ?></td>
+                        </tr>
                     </tbody>
                 </table>
             </div>
-            <p class="small muted">Fehlgeschlagene oder unklare Aufträge zählen als offen. Lernvideos zählen nur, wenn sie beauftragt wurden.</p>
+            <p class="small muted">Fehlgeschlagene Aufträge zählen als offen.</p>
         <?php endif; ?>
     </section>
     <section aria-labelledby="cron-history">

@@ -41,7 +41,6 @@ try {
             new Gateway($config['ai_key'], $config['ai_model']),
             $config['data_dir'],
             $config['ai_key'],
-            $config['fal_key'],
         ))->run()),
         default => throw new AppException('Kommandos: user, assign, sync-login, sync, backup, media, mark-vocabulary-decks.'),
     };

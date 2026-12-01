@@ -189,14 +189,9 @@ img, video, audio { max-width: 100%; }
 .form-grid textarea { resize: vertical; }
 .form-grid > .button { justify-self: start; }
 .user-entry { padding-top: 12px; border-top: 1px solid var(--line); }
-.lesson { max-width: 750px; }
 .notice { background: var(--accent-surface); color: var(--accent-hover); padding: 12px 14px; border-radius: 10px; margin: 0 0 14px; font-size: .92rem; }
 .notice.error { background: #432831; color: #ffb9c5; }
-.lesson > .preline { margin-top: 13px; line-height: 1.7; }
-.lesson-media { margin-top: 19px; padding-top: 16px; border-top: 1px solid var(--line); }
-.lesson-media h3 { margin-bottom: 8px; }
-.lesson-media video { display: block; width: min(100%, 530px); border-radius: 12px; background: var(--paper); }
-.lesson-media ul { margin: 0; padding-left: 22px; }
+.mnemonic-progress { margin-bottom: 14px; }
 
 .workspace.study-workspace { display: flex; flex-direction: column; padding-bottom: calc(8px + env(safe-area-inset-bottom)); }
 .study-workspace > .back-link { align-self: start; }

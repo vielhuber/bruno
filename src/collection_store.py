@@ -19,7 +19,7 @@ from anki.stdmodels import get_stock_notetypes
 
 MARKER = re.compile(r'<!--bruno:([A-Za-z0-9_-]+)-->')
 MNEMONIC_MARKUP = re.compile(MARKER.pattern + r'(?:<div><strong>Eselsbrücke:</strong> .*?</div>)?', re.S)
-MEDIA_NAME = re.compile(r'bruno-(\d+)-[0-9a-f]{32}\.(?:pdf|txt|png|jpg|webp|mp3|mp4|svg)')
+SVG_MEDIA_NAME = re.compile(r'bruno-\d+-[0-9a-f]{32}\.svg')
 ANSWER_SEPARATOR = re.compile(r'<hr[^>]+\bid=["\']?answer\b[^>]*>', re.I)
 TYPE_ANSWER = re.compile(r'\[\[type:([^\]\r\n]+)\]\]')
 AV_MARKER = re.compile(r'\[(?:sound:([^\]]*)|anki:play:[^\]]*)\]')
@@ -91,9 +91,6 @@ def owned_deck(col, deck_id, owner):
 
 
 def save_deck(col, deck, meta):
-    description, previous = deck.get('desc', ''), metadata(deck)
-    if not description or description == html.escape(previous.get('lesson', '')).replace('\n', '<br>'):
-        deck['desc'] = html.escape(meta.get('lesson', '')).replace('\n', '<br>')
     deck['bruno'] = meta
     col.decks.update(deck, preserve_usn=False)
 
@@ -335,7 +332,7 @@ def generate(col, owner, request):
     deck = owned_deck(col, deck_id, owner) if deck_id else None
     if not deck:
         ensure_deck_name_available(col, title)
-    if deck and (deck['name'] != title or lesson(col, deck)['text'] != request['previousLesson']):
+    if deck and deck['name'] != title:
         raise Rejected('Der Stapel wurde seit der Vorschau geändert. Bitte einen neuen Entwurf erstellen.', 409)
     meta = metadata(deck) if deck else {'owner': owner, 'allowReversedReviews': False}
     if meta.get('vocabulary', request['vocabulary']) != request['vocabulary']:
@@ -364,16 +361,7 @@ def generate(col, owner, request):
         existing.add(pair)
         items.append(item)
 
-    if (items or not meta.get('lesson')) and meta.get('lesson') != request['lesson']:
-        if any(job.get('state') in {'queued', 'submitting', 'working'} for job in meta.get('jobs', {}).values()):
-            raise Rejected('Bitte warten, bis die Medien des Stapels fertig sind.', 409)
-        for field in ('jobs', 'audio', 'video'):
-            meta.pop(field, None)
-        meta['lesson'] = request['lesson']
-
-    documents = [(document, base64.b64decode(document['data'], validate=True)) for document in request['documents']]
     undo = col.add_custom_undo_entry('bruno: Stapel pflegen')
-    new_files = []
     try:
         if not basic:
             basic = basic_models[0] if basic_models else get_stock_notetypes(col)[0][1](col)
@@ -396,70 +384,25 @@ def generate(col, owner, request):
 
         meta['vocabulary'] = request['vocabulary']
         meta['focus'] = request.get('focus', '')
-        for document, document_bytes in documents:
-            file = save_media(col, deck_id, document['extension'], document_bytes)
-            if not any(source['file'] == file for source in meta.get('sources', [])):
-                new_files.append(file)
-                meta.setdefault('sources', []).append({'type': document['type'], 'file': file})
         save_deck(col, deck, meta)
     except Exception:
         col.merge_undo_entries(undo)
         col.undo()
-        if new_files:
-            col.media.trash_files(new_files)
         raise
     col.merge_undo_entries(undo)
     return {'id': deck_id, 'added': len(items)}
 
 
-def lesson(col, deck):
-    meta = metadata(deck)
-    text = meta.get('lesson') or clean(deck.get('desc', ''))
-    if not text:
-        examples = []
-        for card_id in col.find_cards(f'did:{deck["id"]}')[:8]:
-            content = card_content(col.get_card(card_id))
-            if content['question'] and content['answer']:
-                examples.append(f'{content["question"]} — {content["answer"]}')
-        text = '\n\n'.join(examples)[:6000]
-    return {
-        'id': deck['id'], 'name': deck['name'],
-        'text': text, 'audio': meta.get('audio', ''),
-        'video': meta.get('video', ''), 'sources': meta.get('sources', []),
-        'vocabulary': meta.get('vocabulary'),
-        'jobs': {kind: job['state'] for kind, job in meta.get('jobs', {}).items()},
-    }
-
-
-def queue_video(col, deck, model):
-    meta = metadata(deck)
-    text = lesson(col, deck)['text']
-    if not text:
-        raise Rejected('Für diesen Stapel liegt noch kein Lerntext vor.', 422)
-    jobs = meta.setdefault('jobs', {})
-    if jobs.get('video', {}).get('state') in {'queued', 'submitting', 'working', 'unknown'}:
-        raise Rejected('Das Video wurde bereits beauftragt.', 409)
-    jobs['video'] = {'state': 'queued', 'prompt': text, 'model': model}
-    save_deck(col, deck, meta)
-
-
 def media_path(col, deck, file, card_id):
-    meta = metadata(deck)
-    source = bool(MEDIA_NAME.fullmatch(file)) and any(item['file'] == file for item in meta.get('sources', []))
-    mime = 'application/octet-stream' if source else media_type(file)
-    if mime is None and file.endswith('.svg') and MEDIA_NAME.fullmatch(file):
+    mime = media_type(file)
+    if mime is None and SVG_MEDIA_NAME.fullmatch(file):
         mime = 'image/svg+xml'
-    if mime is None:
+    if mime is None or col.db.scalar('select did from cards where id = ?', card_id) != deck['id']:
         raise Rejected('Datei nicht gefunden.', 404)
-    linked = source or file in {meta.get('audio'), meta.get('video')}
-    if card_id and not linked and col.db.scalar('select did from cards where id = ?', card_id) == deck['id']:
-        card = card_content(col.get_card(card_id))
-        linked = file == card['image'] or any(
-            item['file'] == file for item in card['questionMedia'] + card['answerMedia']
-        )
-    if not linked:
+    card = card_content(col.get_card(card_id))
+    if file != card['image'] and not any(item['file'] == file for item in card['questionMedia'] + card['answerMedia']):
         raise Rejected('Datei nicht gefunden.', 404)
     path = Path(col.media.dir()) / file
     if not path.is_file() or path.is_symlink():
         raise Rejected('Datei nicht gefunden. Eventuell läuft der Medienabgleich noch.', 404)
-    return {'path': str(path), 'attachment': source, 'mime': mime}
+    return {'path': str(path), 'mime': mime}

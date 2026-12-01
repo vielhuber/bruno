@@ -13,7 +13,7 @@ final class ScheduledCron
     /**
      * Share the private configuration between the CLI and HTTPS entry points.
      *
-     * @param array{data_dir: string, python: string, ai_key: string, ai_model: string, fal_key: string, sync_endpoint?: string} $config
+     * @param array{data_dir: string, python: string, ai_key: string, ai_model: string, sync_endpoint?: string} $config
      */
     public function __construct(#[SensitiveParameter] private readonly array $config)
     {
@@ -42,7 +42,7 @@ final class ScheduledCron
             $started = new DateTimeImmutable(timezone: new DateTimeZone('Europe/Berlin'));
             $anki = new AnkiBridge($config['python'], $directory);
             $sync = new AnkiSync($anki, $directory, $config['sync_endpoint'] ?? '');
-            $worker = new MediaWorker($anki, new Gateway($config['ai_key'], $config['ai_model']), $directory, $config['ai_key'], $config['fal_key']);
+            $worker = new MediaWorker($anki, new Gateway($config['ai_key'], $config['ai_model']), $directory, $config['ai_key']);
             $history = new CronHistory($directory);
             $jobs = [];
             if ($started->format('H:i') === '03:17') {

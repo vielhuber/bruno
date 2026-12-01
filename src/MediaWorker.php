@@ -16,7 +16,6 @@ final class MediaWorker
         private readonly Gateway $gateway,
         private readonly string $directory,
         #[SensitiveParameter] private readonly string $aiKey,
-        #[SensitiveParameter] private readonly string $falKey,
     ) {
     }
 
@@ -27,9 +26,8 @@ final class MediaWorker
      */
     public function run(): array
     {
-        $result = $this->falKey === '' ? [] : $this->anki->call('jobs', ['falKey' => $this->falKey]);
         if ($this->aiKey === '') {
-            return $result ?: ['configured' => false];
+            return ['configured' => false];
         }
         $lock = fopen($this->directory . '/mnemonic-worker.lock', mode: 'c');
         if ($lock === false) {
@@ -37,11 +35,11 @@ final class MediaWorker
         }
         try {
             if (!flock($lock, LOCK_EX | LOCK_NB)) {
-                return $result + ['busy' => true];
+                return ['busy' => true];
             }
             $batch = $this->anki->call('claim-mnemonics');
             if (!$batch['cards']) {
-                return $result;
+                return [];
             }
             $cards = array_map(static fn (array $card): array => ['front' => $card['front'], 'back' => $card['back']], $batch['cards']);
             $mnemonics = [];
@@ -50,9 +48,7 @@ final class MediaWorker
             } finally {
                 $textResult = $this->anki->call('finish-mnemonics', ['batch' => $batch, 'results' => (object) $mnemonics]);
             }
-            $result['issues'] = ($result['issues'] ?? 0) + $textResult['issues'];
-
-            return $result + ['mnemonics' => $textResult['mnemonics']];
+            return $textResult;
         } finally {
             fclose($lock);
         }

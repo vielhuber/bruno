@@ -23,9 +23,9 @@ unset password
 
 Fehlt auf dem Shared Host `ensurepip`, die beiden Python-Schritte durch `python3 -m venv --without-pip .venv` und `python3 -m pip --python .venv/bin/python install -r requirements.txt` ersetzen.
 
-`config.local.php`: privates Datenverzeichnis und KI-Schlüssel für `ai.rebuhleiv.xyz` setzen (auch für Bild-Eselsbrücken). Kartenvorschläge, Lerntexte und Textbewertungen nutzen `gpt-6.2-sol` über CLIProxyAPI und aihelper. Sprachantworten verwenden weiterhin Gemini. Für neue Lernvideos ist ein fal.ai-Schlüssel nötig. Web und Cron müssen als derselbe Benutzer laufen.
+`config.local.php`: privates Datenverzeichnis und KI-Schlüssel für `ai.rebuhleiv.xyz` setzen (auch für Bild-Eselsbrücken). Kartenvorschau und Textbewertungen nutzen `gpt-6.2-sol` über CLIProxyAPI und aihelper. Sprachantworten verwenden Gemini. Web und Cron müssen als derselbe Benutzer laufen.
 
-Beim Erstellen sind 1 bis 250 Karten wählbar (Standard: 10). Die KI liest bis zu zehn Vorlagen mit insgesamt höchstens 8 MB. Schülerunterlagen vor dem Upload anonymisieren. Gibt man die Kartenvorschau frei, speichert bruno den Stapel direkt in Anki. Pro Stapel lässt sich ein Lernvideo erzeugen oder ersetzen. Die geschätzte Gebühr steht am Button. Vorhandenes Audio bleibt abspielbar; neue Audiodateien werden nicht beauftragt.
+Beim Erstellen sind 1 bis 250 Karten wählbar (Standard: 10). Die KI liest bis zu zehn Vorlagen mit insgesamt höchstens 8 MB. Schülerunterlagen vor dem Upload anonymisieren. Gibt man die Kartenvorschau frei, speichert bruno den Stapel direkt in Anki.
 
 Ein separates Login-Cookie hält die Anmeldung 30 Tage lang ab dem Login, auch nach einem Deployment. Alle angemeldeten Konten können unter „Benutzer“ Konten verwalten und Passwörter zurücksetzen. Das eigene Profil ist dort beim eigenen Konto erreichbar. Beim Löschen bleiben Anki-Stapel erhalten. Das letzte Konto lässt sich nicht löschen.
 
@@ -47,7 +47,7 @@ Nur reguläre Stapel ohne Unterstapel können zugewiesen werden. Neue Stapel geh
 
 `php bin/bruno.php mark-vocabulary-decks` markiert alle vorhandenen regulären Anki-Stapel als Vokabeln, auch Unterstapel und nicht zugewiesene Stapel. Die Zuordnung, Sichtbarkeit und Lernstände bleiben unverändert.
 
-Ein einziger Aufruf pro Minute führt die fälligen Aufgaben aus: Medien jede Minute, Anki-Sync nach eingestelltem Intervall und das Tagesbackup um 03:17 Uhr (Berlin). In Produktion ruft der zentrale `_cron` von vielhuber.de `https://bruno.vielhuber.de/maintenance.php` mit dem GET-Parameter `token` auf. Der Wert steht als `BRUNO_CRON_TOKEN` in brunos privater `.env` im Projektverzeichnis und wird in der Cron-URL eingesetzt. Alternativ trägt man das CLI-Script in den Benutzer-Crontab ein (absolute Pfade anpassen):
+Ein einziger Aufruf pro Minute führt die fälligen Aufgaben aus: Merksätze, Anki-Sync nach eingestelltem Intervall und das Tagesbackup um 03:17 Uhr (Berlin). In Produktion ruft der zentrale `_cron` von vielhuber.de `https://bruno.vielhuber.de/maintenance.php` mit dem GET-Parameter `token` auf. Der Wert steht als `BRUNO_CRON_TOKEN` in brunos privater `.env` im Projektverzeichnis und wird in der Cron-URL eingesetzt. Alternativ trägt man das CLI-Script in den Benutzer-Crontab ein (absolute Pfade anpassen):
 
 ```cron
 * * * * * /usr/bin/php /pfad/zu/bruno/bin/cron.php
@@ -57,4 +57,4 @@ Beim Umstieg nicht zusätzlich die bisherigen drei HTTPS-Aufrufe im KAS planen.
 
 Unter „Wartung“ stehen Cronverlauf, offene Generierungsaufträge, Anki-Sync und Backups auf einer Seite. Das Cronprotokoll speichert keine Karteninhalte oder Zugangsdaten. Im Abschnitt „Anki-Sync“ lassen sich der Status einsehen, ein manueller Lauf starten und das gemeinsame Intervall einstellen. Der zentrale Aufruf prüft zur vollen und halben Stunde, ob der Abgleich fällig ist.
 
-Die täglichen `.colpkg`-Backups enthalten die Sammlung samt Medien. Im Abschnitt „Backups“ können alle angemeldeten Konten zusätzliche Sicherungen anlegen und einzelne Backups nach Bestätigung löschen. Die Zugangsdatenbank separat privat sichern. Medien liegen in Ankis `collection.media`, nicht in einer zusätzlichen Ablage von bruno. Stapel-Audio, -Video und Vorlagen sind in den Stapelmetadaten verlinkt; Ankis Funktion zum Löschen ungenutzter Medien kann sie als ungenutzt einstufen. Offline werden keine privaten Stapel zwischengespeichert. Frontend-Grundstruktur: [boilerplate](https://github.com/vielhuber/boilerplate/tree/061b7cd5270cfb0eca2d738abf7db7c4567efc60).
+Die täglichen `.colpkg`-Backups enthalten die Sammlung samt Medien. Im Abschnitt „Backups“ können alle angemeldeten Konten zusätzliche Sicherungen anlegen und einzelne Backups nach Bestätigung löschen. Die Zugangsdatenbank separat privat sichern. Medien liegen in Ankis `collection.media`, nicht in einer zusätzlichen Ablage von bruno. Offline werden keine privaten Stapel zwischengespeichert. Frontend-Grundstruktur: [boilerplate](https://github.com/vielhuber/boilerplate/tree/061b7cd5270cfb0eca2d738abf7db7c4567efc60).

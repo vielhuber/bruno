@@ -1,10 +1,12 @@
 import time
+from collections import Counter
 from uuid import uuid4
 
-from collection_store import metadata, mnemonic_state, note_deck, save_note, unpack, vocabulary_pair
+from collection_store import (
+    VOCABULARY_FIELDS, metadata, mnemonic_state, note_deck, save_note, unpack, vocabulary_pair, vocabulary_text,
+)
 
 BATCH_SIZE = 10
-PENDING = {'queued', 'submitting', 'working'}
 RETRY_DELAY = 3600
 
 
@@ -22,17 +24,38 @@ def deck_notes(col, deck):
 
 
 def mnemonic_progress(col, deck):
-    progress = {'total': 0, 'texts': 0, 'ready': 0, 'pending': 0, 'failed': 0}
+    progress = {'total': 0, 'texts': 0, 'ready': 0}
     if not metadata(deck).get('vocabulary'):
         return progress
     for _, _, _, note_meta in deck_notes(col, deck):
         progress['total'] += 1
         progress['texts'] += bool(note_meta.get('hint'))
         progress['ready'] += bool(note_meta.get('image'))
-        state = mnemonic_state(note_meta)
-        progress['pending'] += state in PENDING
-        progress['failed'] += state == 'failed'
     return progress
+
+
+def mnemonic_backlog(col):
+    states = Counter()
+    decks = {deck['id'] for deck in col.decks.all() if not deck['dyn'] and metadata(deck).get('vocabulary')}
+    models = {
+        model['id'] for model in col.models.all() if [field['name'] for field in model['flds']] in VOCABULARY_FIELDS
+    }
+    for model, fields, deck in col.db.all('''
+        select notes.mid, notes.flds, membership.deck from notes join (
+            select nid, min(coalesce(nullif(odid, 0), did)) as deck from cards group by nid
+            having min(coalesce(nullif(odid, 0), did)) = max(coalesce(nullif(odid, 0), did))
+        ) as membership on membership.nid = notes.id
+    '''):
+        fields = fields.split('\x1f')
+        if deck not in decks or model not in models or len(fields) != 2:
+            continue
+        back, meta = unpack(fields[1])
+        if vocabulary_text(fields[0], back) is not None:
+            states[mnemonic_state(meta) or 'ready'] += 1
+    return {
+        'missing': sum(states.values()) - states['ready'], 'ready': states['ready'],
+        'queued': states['queued'], 'working': states['working'], 'failed': states['failed'],
+    }
 
 
 def claim_mnemonics(col):
