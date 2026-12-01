@@ -39,7 +39,7 @@ $speakButton = static function (string $label, string $language): void {
 };
 $label = match ($view) {
     'login' => 'Anmelden',
-    'decks' => 'Stapel verwalten',
+    'decks' => 'Verwalten',
     'deck' => $data['name'],
     'create' => 'Stapel erstellen',
     'preview' => 'Kartenvorschau',
@@ -134,7 +134,7 @@ if ($view === 'create' && !isset($_POST['type'])) {
                     <a href="<?= $route('create') ?>" <?= in_array($view, ['create', 'preview'], strict: true) ? 'aria-current="page"' : '' ?>>
                         <?= $actionLabel(text: 'Erstellen', emoji: '✨') ?>
                     </a>
-                    <a href="<?= $route('decks') ?>" <?= in_array($view, ['decks', 'deck'], strict: true) ? 'aria-current="page"' : '' ?>><?= $actionLabel(text: 'Stapel verwalten', emoji: '🗂️') ?></a>
+                    <a href="<?= $route('decks') ?>" <?= in_array($view, ['decks', 'deck'], strict: true) ? 'aria-current="page"' : '' ?>><?= $actionLabel(text: 'Verwalten', emoji: '🗂️') ?></a>
                     <a href="<?= $route('users') ?>" <?= in_array($view, ['users', 'profile'], strict: true) ? 'aria-current="page"' : '' ?>><?= $actionLabel(text: 'Benutzer', emoji: '👥') ?></a>
                     <a href="<?= $route('maintenance') ?>" <?= $view === 'maintenance' ? 'aria-current="page"' : '' ?>><?= $actionLabel(text: 'Wartung', emoji: '⏱️') ?></a>
                     <button type="button" data-music-toggle hidden><?= $actionLabel(text: 'Musik stoppen', emoji: '♪') ?></button>
@@ -227,7 +227,7 @@ if ($view === 'create' && !isset($_POST['type'])) {
                     $cardCount = count($data['cards']);
                     $progress = $data['mnemonicProgress'];
                     ?>
-                <a class="back-link" href="<?= $route('decks') ?>"><?= $actionLabel(text: 'Stapel verwalten', emoji: '⬅️') ?></a>
+                <a class="back-link" href="<?= $route('decks') ?>"><?= $actionLabel(text: 'Verwalten', emoji: '⬅️') ?></a>
                 <header class="screen-header">
                     <div><h1><?= escape($label) ?></h1><p class="small muted"><?= $cardCount ?> <?= $cardCount === 1 ? 'Karte' : 'Karten' ?></p></div>
                 </header>
