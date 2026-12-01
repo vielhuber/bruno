@@ -47,8 +47,13 @@ final class SuggestionHistory
      * @param list<string> $existingTopics
      * @return list<array{title: string, focus: string, category: string, type: string}>
      */
-    public function keepNew(string $owner, array $suggestions, array $occupiedTitles, array $existingTopics): array
-    {
+    public function keepNew(
+        string $owner,
+        array $suggestions,
+        array $occupiedTitles,
+        array $existingTopics,
+        int $limit,
+    ): array {
         $occupied = array_fill_keys(array_map($this->key(...), $occupiedTitles), value: true);
         $topics = array_fill_keys(array_map($this->key(...), $existingTopics), value: true);
         $insert = $this->database->prepare('INSERT OR IGNORE INTO seen_suggestions (owner, title, focus, title_key, focus_key) VALUES (?, ?, ?, ?, ?)');
@@ -60,8 +65,12 @@ final class SuggestionHistory
                 continue;
             }
             $insert->execute([$owner, $suggestion['title'], $suggestion['focus'], $title, $focus]);
-            if ($insert->rowCount() === 1) {
-                $new[] = $suggestion;
+            if ($insert->rowCount() !== 1) {
+                continue;
+            }
+            $new[] = $suggestion;
+            if (count($new) === $limit) {
+                break;
             }
         }
 

@@ -400,6 +400,7 @@ try {
                 suggestions: $suggestions,
                 occupiedTitles: $context['titles'],
                 existingTopics: array_column($context['owned'], 'focus'),
+                limit: Gateway::SUGGESTION_COUNT,
             )]);
         }
 

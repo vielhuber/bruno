@@ -820,6 +820,7 @@ class Editor {
         $results.removeAttribute("aria-busy");
       }
     });
+    if (!this.$suggestions.hidden && !$title.value) $request.requestSubmit();
   }
 }
 
