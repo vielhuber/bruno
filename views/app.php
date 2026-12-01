@@ -74,9 +74,9 @@ if ($view === 'create' && !isset($editorValues['type'])) {
     <link rel="icon" type="image/svg+xml" href="/assets/icon.svg?v=4">
     <link rel="apple-touch-icon" href="/assets/icon-192.png?v=4">
     <link rel="manifest" href="/manifest.webmanifest?v=4">
-    <link rel="stylesheet" href="/assets/app.css?v=62">
+    <link rel="stylesheet" href="/assets/app.css?v=63">
     <script defer src="/assets/canvas-confetti-1.9.4.js"></script>
-    <script defer src="/assets/app.js?v=55" data-app-script></script>
+    <script defer src="/assets/app.js?v=56" data-app-script></script>
 </head>
 <body class="<?= $account === null ? 'guest' : 'signed-in' ?>">
 <?php if ($studyView && isset($data['card'])): ?>
@@ -162,7 +162,6 @@ if ($view === 'create' && !isset($editorValues['type'])) {
                 case 'decks':
                 case 'review': ?>
                 <?php
-                    $management = $view === 'decks';
                     $review = $view === 'review';
                     $decks = $data['decks'];
                     ?>
@@ -171,55 +170,48 @@ if ($view === 'create' && !isset($editorValues['type'])) {
                     <p class="panel muted">Noch keine Stapel.</p>
                 <?php endif; ?>
                 <?php if ($decks): ?>
-                    <div class="deck-grid">
+                    <div class="deck-grid<?= $review ? ' subject-grid' : '' ?>">
                         <?php foreach ($decks as $deck): ?>
-                            <?php $notDue = $review && $deck['due'] === 0; ?>
+                            <?php if ($review): ?>
+                                <a class="panel subject-card"<?= $deck['due'] > 0 ? ' href="' . $route('study', $deck['id']) . '"' : '' ?>>
+                                    <h2><?= escape($deck['name']) ?></h2>
+                                    <span class="badge"><?= $deck['due'] ?> fällig</span>
+                                </a>
+                                <?php continue; ?>
+                            <?php endif; ?>
                             <article class="panel deck">
                                 <div class="deck-top">
                                     <span class="deck-icon<?= $deck['vocabulary'] ? ' vocabulary' : '' ?>" aria-hidden="true"><?= $deck['vocabulary'] ? 'Aa' : '▤' ?></span>
-                                    <?php if ($review && !$notDue): ?><span class="badge"><?= $deck['due'] ?> fällig</span><?php endif; ?>
                                 </div>
-                                <h2>
-                                    <?php if ($management): ?><a href="<?= $route('deck', $deck['id']) ?>"><?php endif; ?>
-                                    <?= escape($deck['name']) ?>
-                                    <?php if ($management): ?></a><?php endif; ?>
-                                </h2>
+                                <h2><a href="<?= $route('deck', $deck['id']) ?>"><?= escape($deck['name']) ?></a></h2>
                                 <p class="muted small"><?= $deck['total'] ?> <?= $deck['total'] === 1 ? 'Karte' : 'Karten' ?></p>
                                 <div class="inline-actions">
-                                    <?php if ($management): ?>
-                                        <?php $editing = $errorMessage !== '' && $verb === 'rename-deck' && $deckId === $deck['id']; ?>
-                                        <details <?= $editing ? 'open' : '' ?>>
-                                            <summary class="button secondary"><?= $actionLabel(text: 'Bearbeiten', emoji: '✏️') ?></summary>
+                                    <?php $editing = $errorMessage !== '' && $verb === 'rename-deck' && $deckId === $deck['id']; ?>
+                                    <details <?= $editing ? 'open' : '' ?>>
+                                        <summary class="button secondary"><?= $actionLabel(text: 'Bearbeiten', emoji: '✏️') ?></summary>
+                                        <form class="form-grid page-actions" method="post" action="<?= $route('decks') ?>">
+                                            <?php $hidden(verb: 'rename-deck', fields: ['deck' => $deck['id']]); ?>
+                                            <label>Stapelname <input name="title" value="<?= escape($editing ? input($_POST, key: 'title') : $deck['name']) ?>" maxlength="100" required></label>
+                                            <?php $allowReversed = $editing ? input($_POST, key: 'allow_reversed_reviews') === '1' : $deck['allowReversedReviews']; ?>
+                                            <label>Karten umgedreht abfragen erlauben
+                                                <select name="allow_reversed_reviews">
+                                                    <option value="0" <?= !$allowReversed ? 'selected' : '' ?>>Nein</option>
+                                                    <option value="1" <?= $allowReversed ? 'selected' : '' ?>>Ja</option>
+                                                </select>
+                                            </label>
+                                            <button class="button secondary" type="submit"><?= $actionLabel(text: 'Stapel speichern', emoji: '💾') ?></button>
+                                            <p><a class="button secondary" href="<?= $route('create', $deck['id']) ?>"><?= $actionLabel(text: 'Karten hinzufügen', emoji: '➕') ?></a></p>
+                                        </form>
+                                    </details>
+                                    <?php if ($deck['deletable']): ?>
+                                        <details <?= $errorMessage !== '' && $verb === 'delete-deck' && $deckId === $deck['id'] ? 'open' : '' ?>>
+                                            <summary class="button secondary"><?= $actionLabel(text: 'Löschen', emoji: '🗑️') ?></summary>
                                             <form class="form-grid page-actions" method="post" action="<?= $route('decks') ?>">
-                                                <?php $hidden(verb: 'rename-deck', fields: ['deck' => $deck['id']]); ?>
-                                                <label>Stapelname <input name="title" value="<?= escape($editing ? input($_POST, key: 'title') : $deck['name']) ?>" maxlength="100" required></label>
-                                                <?php $allowReversed = $editing ? input($_POST, key: 'allow_reversed_reviews') === '1' : $deck['allowReversedReviews']; ?>
-                                                <label>Karten umgedreht abfragen erlauben
-                                                    <select name="allow_reversed_reviews">
-                                                        <option value="0" <?= !$allowReversed ? 'selected' : '' ?>>Nein</option>
-                                                        <option value="1" <?= $allowReversed ? 'selected' : '' ?>>Ja</option>
-                                                    </select>
-                                                </label>
-                                                <button class="button secondary" type="submit"><?= $actionLabel(text: 'Stapel speichern', emoji: '💾') ?></button>
-                                                <p><a class="button secondary" href="<?= $route('create', $deck['id']) ?>"><?= $actionLabel(text: 'Karten hinzufügen', emoji: '➕') ?></a></p>
+                                                <?php $hidden(verb: 'delete-deck', fields: ['deck' => $deck['id']]); ?>
+                                                <p class="small muted">Der Stapel und seine Karten werden aus Anki gelöscht.</p>
+                                                <button class="button secondary" type="submit"><?= $actionLabel(text: 'Stapel endgültig löschen', emoji: '🗑️') ?></button>
                                             </form>
                                         </details>
-                                        <?php if ($deck['deletable']): ?>
-                                            <details <?= $errorMessage !== '' && $verb === 'delete-deck' && $deckId === $deck['id'] ? 'open' : '' ?>>
-                                                <summary class="button secondary"><?= $actionLabel(text: 'Löschen', emoji: '🗑️') ?></summary>
-                                                <form class="form-grid page-actions" method="post" action="<?= $route('decks') ?>">
-                                                    <?php $hidden(verb: 'delete-deck', fields: ['deck' => $deck['id']]); ?>
-                                                    <p class="small muted">Der Stapel und seine Karten werden aus Anki gelöscht.</p>
-                                                    <button class="button secondary" type="submit"><?= $actionLabel(text: 'Stapel endgültig löschen', emoji: '🗑️') ?></button>
-                                                </form>
-                                            </details>
-                                        <?php endif; ?>
-                                    <?php endif; ?>
-                                    <?php if ($notDue): ?>
-                                        <span class="badge">Keine Karten fällig</span>
-                                    <?php endif; ?>
-                                    <?php if (!$management && !$notDue): ?>
-                                        <a class="button primary" href="<?= $route('study', $deck['id']) ?>"><?= $actionLabel(text: 'Starten', emoji: '🔁') ?></a>
                                     <?php endif; ?>
                                 </div>
                             </article>

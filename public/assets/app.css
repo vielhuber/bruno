@@ -168,6 +168,13 @@ img, video, audio { max-width: 100%; }
 .backup-delete, .backup-delete form { margin-top: 6px; }
 .backup-delete .button { padding-inline: 8px; border-color: #774957; color: #ffb9c5; white-space: nowrap; }
 .deck-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+.subject-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.subject-card { min-width: 0; min-height: 124px; display: grid; align-content: space-between; justify-items: start; gap: 14px; text-decoration: none; }
+.subject-card h2 { font-size: clamp(1.05rem, 2.1vw, 1.35rem); }
+.subject-card[href] { border-color: #463764; background: linear-gradient(145deg, var(--accent-surface), var(--surface) 80%); color: var(--text); cursor: pointer; }
+.subject-card[href]:is(:hover, :focus-visible) { border-color: var(--accent); background: var(--accent-surface); }
+.subject-card:not([href]) { color: var(--subtle); }
+.subject-card:not([href]) .badge { background: var(--raised); color: var(--subtle); }
 .deck { min-width: 0; display: flex; flex-direction: column; }
 .deck-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
 .deck h2 { margin-bottom: 4px; font-size: 1.12rem; letter-spacing: -.02em; }
@@ -331,6 +338,7 @@ img, video, audio { max-width: 100%; }
     .sidebar:has(.mobile-menu[aria-expanded="true"]) + .mobile-menu-backdrop { opacity: 1; visibility: visible; pointer-events: auto; }
     .deck-transition + #app :is(.sidebar, .mobile-menu-backdrop) { animation: deck-transition-ready var(--deck-transition-duration) step-end both; }
     .workspace { padding: 17px 13px calc(22px + env(safe-area-inset-bottom)); }
+    .subject-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .screen-header, .section-header { margin-bottom: 14px; }
     .daily-header { padding-block: 6px; margin: -8px 0 9px; gap: 4px 10px; align-items: center; }
     .daily-header h1 { font-size: clamp(1.18rem, 4.8vw, 1.45rem); }
@@ -347,7 +355,7 @@ img, video, audio { max-width: 100%; }
 }
 
 @media (max-width: 480px) {
-    .suggestion-form, .suggestion-grid { grid-template-columns: minmax(0, 1fr); }
+    .suggestion-form, .suggestion-grid, .subject-grid { grid-template-columns: minmax(0, 1fr); }
 }
 
 @media (max-width: 360px) {
