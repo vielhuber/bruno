@@ -59,16 +59,19 @@ $ajaxReview = false;
 $ajaxSuggestions = false;
 $view = 'home';
 $deckId = 0;
+$deckEditor = null;
 $settings = ['ai' => $config['ai_key'] !== '', 'sync' => $sync->isConfigured()];
 $errorMessage = '';
 $data = [];
 
 /**
  * Only redirect to an internal route after a successful form submission.
+ *
+ * @param array<string, string> $parameters
  */
-function go(string $view = 'home', int $deck = 0, string $section = ''): never
+function go(string $view = 'home', int $deck = 0, string $section = '', array $parameters = []): never
 {
-    $query = $view === 'home' ? '' : '?' . http_build_query(['view' => $view] + ($deck ? ['deck' => $deck] : []));
+    $query = $view === 'home' ? '' : '?' . http_build_query(['view' => $view] + ($deck ? ['deck' => $deck] : []) + $parameters);
     header('Location: /' . $query . ($section === '' ? '' : '#' . rawurlencode($section)), response_code: 303);
     exit;
 }
@@ -205,6 +208,7 @@ try {
     $ajaxReview = $verb === 'answer' && $isJson;
     $ajaxSuggestions = $verb === 'suggest-decks';
     $view = input($_GET, key: 'view') ?: 'home';
+    $edit = $view === 'create' ? input($_GET, key: 'edit') : '';
     if (in_array($view, ['backups', 'sync', 'cron'], strict: true)) {
         if (in_array($_SERVER['REQUEST_METHOD'], ['GET', 'HEAD'], strict: true)) {
             go('maintenance', section: $view);
@@ -248,6 +252,9 @@ try {
     if ($account instanceof Account) {
         $_SESSION['owner'] = $account->id;
         $_SESSION['reviewSecret'] ??= bin2hex(random_bytes(32));
+        if ($edit !== '' && isset($_SESSION['deckEditor']) && hash_equals($_SESSION['deckEditor']['id'], $edit)) {
+            $deckEditor = $_SESSION['deckEditor'];
+        }
     }
     $request = ['owner' => $account->id ?? '', 'deck' => $deckId];
     if ($view === 'media-status' && $_SERVER['REQUEST_METHOD'] === 'GET') {
@@ -409,6 +416,9 @@ try {
         }
 
         if ($verb === 'generate') {
+            if ($edit !== '' && $deckEditor === null) {
+                throw new AppException('Diese Eingaben sind nicht mehr aktuell. Bitte das Formular erneut öffnen.', 409);
+            }
             $cardCount = filter_var($_POST['card_count'] ?? Gateway::DEFAULT_CARD_COUNT, FILTER_VALIDATE_INT, [
                 'options' => ['min_range' => 1, 'max_range' => Gateway::MAX_CARD_COUNT],
             ]);
@@ -434,16 +444,16 @@ try {
                 'image/png' => 'png',
                 'text/plain' => 'txt',
             ], 8 * 1024 * 1024, maxFiles: 10);
-            if ($type === 'test' && !$documents) {
-                throw new AppException('Bitte einen anonymisierten Test hochladen.', 422);
-            }
-            $sources = [];
+            $sources = !$documents && input($_POST, key: 'keep_documents') === '1' ? ($deckEditor['documents'] ?? []) : [];
             foreach ($documents as $document) {
                 $sources[] = [
                     'extension' => $document->extension,
                     'mime' => $document->mime,
                     'data' => base64_encode($document->contents()),
                 ];
+            }
+            if ($type === 'test' && !$sources) {
+                throw new AppException('Bitte einen anonymisierten Test hochladen.', 422);
             }
             $_SESSION['deckDraft'] = [
                 'id' => bin2hex(random_bytes(16)),
@@ -459,6 +469,7 @@ try {
                     'documents' => $sources,
                 ],
             ];
+            unset($_SESSION['deckEditor']);
             go('preview');
         }
 
@@ -473,8 +484,17 @@ try {
                 throw new AppException('Dieser Entwurf ist nicht mehr aktuell. Bitte die aktuelle Vorschau öffnen.', 409);
             }
             if ($verb === 'discard-draft') {
+                $payload = $draft['payload'];
+                $_SESSION['deckEditor'] = [
+                    'id' => $draft['id'],
+                    'title' => $payload['title'],
+                    'focus' => $payload['focus'],
+                    'type' => $draft['type'],
+                    'card_count' => (string) $draft['cardCount'],
+                    'documents' => $payload['documents'],
+                ];
                 unset($_SESSION['deckDraft']);
-                go('create', $draft['payload']['deck']);
+                go('create', $payload['deck'], parameters: ['edit' => $draft['id']]);
             }
             if ($verb === 'generate-batch') {
                 $payload = $draft['payload'];

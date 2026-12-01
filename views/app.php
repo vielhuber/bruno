@@ -49,8 +49,9 @@ $label = match ($view) {
     'profile' => 'Mein Profil',
     default => 'START',
 };
-$selectedType = input($_POST, key: 'type') ?: ($deckId === 0 ? 'vocabulary' : 'topic');
-if ($view === 'create' && !isset($_POST['type'])) {
+$editorValues = $_POST + ($deckEditor ?? []);
+$selectedType = input($editorValues, key: 'type') ?: ($deckId === 0 ? 'vocabulary' : 'topic');
+if ($view === 'create' && !isset($editorValues['type'])) {
     foreach ($data['decks'] as $deck) {
         if ($deck['id'] === $deckId && $deck['vocabulary']) {
             $selectedType = 'vocabulary';
@@ -74,7 +75,7 @@ if ($view === 'create' && !isset($_POST['type'])) {
     <link rel="manifest" href="/manifest.webmanifest?v=4">
     <link rel="stylesheet" href="/assets/app.css?v=59">
     <script defer src="/assets/canvas-confetti-1.9.4.js"></script>
-    <script defer src="/assets/app.js?v=51" data-app-script></script>
+    <script defer src="/assets/app.js?v=52" data-app-script></script>
 </head>
 <body class="<?= $account === null ? 'guest' : 'signed-in' ?>">
 <div id="app">
@@ -327,7 +328,7 @@ if ($view === 'create' && !isset($_POST['type'])) {
                     <?php endif; ?>
                 </header>
                 <?php if (!$settings['ai']): ?><p class="notice">Kein KI-Zugang eingerichtet.</p><?php endif; ?>
-                <form method="post" action="<?= $route('create') ?>" enctype="multipart/form-data" class="panel form-grid" data-editor>
+                <form method="post" action="<?= $deckEditor === null ? $route('create') : $route('create', $deckId, ['edit' => $deckEditor['id']]) ?>" enctype="multipart/form-data" class="panel form-grid" data-editor>
                     <?php $hidden(verb: 'generate'); ?>
                     <label>Stapel
                         <select name="deck">
@@ -338,7 +339,7 @@ if ($view === 'create' && !isset($_POST['type'])) {
                         </select>
                     </label>
                     <label>Stapelname
-                        <input name="title" maxlength="100" placeholder="Englisch · Ferien" value="<?= escape(input($_POST, key: 'title')) ?>">
+                        <input name="title" maxlength="100" placeholder="Englisch · Ferien" value="<?= escape(input($editorValues, key: 'title')) ?>">
                     </label>
                     <label>Kartentyp
                         <select name="type">
@@ -348,14 +349,23 @@ if ($view === 'create' && !isset($_POST['type'])) {
                         </select>
                     </label>
                     <label>Anzahl der Karten
-                        <input name="card_count" type="number" min="1" max="<?= Gateway::MAX_CARD_COUNT ?>" step="1" required value="<?= escape(isset($_POST['card_count']) ? input($_POST, key: 'card_count') : (string) Gateway::DEFAULT_CARD_COUNT) ?>">
+                        <input name="card_count" type="number" min="1" max="<?= Gateway::MAX_CARD_COUNT ?>" step="1" required value="<?= escape(input($editorValues + ['card_count' => (string) Gateway::DEFAULT_CARD_COUNT], key: 'card_count')) ?>">
                     </label>
                     <label>Thema oder Schwerpunkt
-                        <textarea name="focus" rows="3" maxlength="2000" placeholder="Englisch · Reisen · A1"><?= escape(input($_POST, key: 'focus')) ?></textarea>
+                        <textarea name="focus" rows="3" maxlength="2000" placeholder="Englisch · Reisen · A1"><?= escape(input($editorValues, key: 'focus')) ?></textarea>
                     </label>
                     <label>Schulbuchauszug oder anonymisierter Test <span class="muted small">PDF, PNG, JPG, TXT · bis zu 10 Dateien, zusammen max. 8 MB</span>
                         <input type="file" name="document[]" accept="application/pdf,image/jpeg,image/png,text/plain" multiple>
                     </label>
+                    <?php if (($deckEditor['documents'] ?? []) !== []): ?>
+                        <label>Bisherige Vorlagen (<?= count($deckEditor['documents']) ?>)
+                            <span class="muted small">Neue Dateien ersetzen die bisherigen.</span>
+                            <select name="keep_documents">
+                                <option value="1">Weiterverwenden</option>
+                                <option value="0" <?= input($_POST, key: 'keep_documents') === '0' ? 'selected' : '' ?>>Nicht verwenden</option>
+                            </select>
+                        </label>
+                    <?php endif; ?>
                     <button type="submit" class="button primary" <?= $settings['ai'] ? '' : 'disabled' ?>><?= $actionLabel(text: 'Kartenvorschau erstellen', emoji: '✨') ?></button>
                 </form>
                 <?php if ($settings['ai']): ?>

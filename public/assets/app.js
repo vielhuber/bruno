@@ -745,10 +745,12 @@ class Editor {
     let $type = this.$form.elements.namedItem("type");
     let $focus = this.$form.elements.namedItem("focus");
     let $documents = this.$form.elements.namedItem("document[]");
+    let $keepDocuments = this.$form.elements.namedItem("keep_documents");
     let refresh = () => {
       $title.disabled = $deck.value !== "0";
       $title.required = !$title.disabled;
-      $documents.required = $type.value === "test";
+      $documents.required =
+        $type.value === "test" && $keepDocuments?.value !== "1";
       if (this.$suggestions) this.$suggestions.hidden = $title.disabled;
     };
     $deck.addEventListener("change", () => {
