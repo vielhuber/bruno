@@ -733,19 +733,23 @@ class MediaStatus {
 class Editor {
   static SELECTOR = "[data-editor]";
 
-  constructor($form) {
+  constructor($form, $suggestions, signal) {
     this.$form = $form;
+    this.$suggestions = $suggestions;
+    this.signal = signal;
   }
 
   ready() {
     let $deck = this.$form.elements.namedItem("deck");
     let $title = this.$form.elements.namedItem("title");
     let $type = this.$form.elements.namedItem("type");
+    let $focus = this.$form.elements.namedItem("focus");
     let $documents = this.$form.elements.namedItem("document[]");
     let refresh = () => {
       $title.disabled = $deck.value !== "0";
       $title.required = !$title.disabled;
       $documents.required = $type.value === "test";
+      if (this.$suggestions) this.$suggestions.hidden = $title.disabled;
     };
     $deck.addEventListener("change", () => {
       let vocabulary =
@@ -757,6 +761,65 @@ class Editor {
     });
     this.$form.addEventListener("change", refresh);
     refresh();
+    if (!this.$suggestions) return;
+
+    let $request = this.$suggestions.querySelector("form");
+    let $submit = $request.querySelector("button");
+    let $status = this.$suggestions.querySelector('[role="status"]');
+    let $results = this.$suggestions.querySelector("[data-suggestion-results]");
+    $request.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      if ($submit.disabled) return;
+      $submit.disabled = true;
+      $results.setAttribute("aria-busy", "true");
+      $status.textContent = "Vorschläge werden erstellt …";
+      try {
+        let response = await fetch($request.action, {
+          method: "POST",
+          headers: { Accept: "application/json" },
+          body: new FormData($request),
+          signal: this.signal,
+        });
+        let result = await response.json();
+        if (!response.ok) throw new Error(result.error);
+        let tiles = result.suggestions.map((suggestion) => {
+          let $tile = document.createElement("button");
+          $tile.type = "button";
+          $tile.className = "panel suggestion";
+          let $category = document.createElement("span");
+          $category.className = "eyebrow";
+          $category.textContent = suggestion.category;
+          let $name = document.createElement("strong");
+          $name.textContent = suggestion.title;
+          let $description = document.createElement("span");
+          $description.className = "muted small";
+          $description.textContent = suggestion.focus;
+          $tile.append($category, $name, $description);
+          $tile.addEventListener("click", () => {
+            $title.value = suggestion.title;
+            $type.value = suggestion.type;
+            $focus.value = suggestion.focus;
+            refresh();
+            $status.textContent = "Vorschlag übernommen.";
+            $title.focus();
+          });
+          return $tile;
+        });
+        $results.replaceChildren(...tiles);
+        setActionLabel($submit, "Neue Vorschläge", "✨");
+        $status.textContent = tiles.length
+          ? "Wähle einen Vorschlag für deinen Stapel."
+          : "Keine neuen Vorschläge gefunden. Versuch es erneut.";
+      } catch (error) {
+        $status.textContent =
+          error.name === "Error" && error.message
+            ? error.message
+            : "Vorschläge konnten nicht geladen werden. Versuch es erneut.";
+      } finally {
+        $submit.disabled = false;
+        $results.removeAttribute("aria-busy");
+      }
+    });
   }
 }
 
@@ -885,7 +948,11 @@ function mountPage($scope, signal, startRecording) {
   let $completionSync = $scope.querySelector("[data-completion-sync]");
   if ($syncShortcut && $completionSync) syncNow($syncShortcut, $completionSync);
   for (let $form of $scope.querySelectorAll(Editor.SELECTOR)) {
-    new Editor($form).ready();
+    new Editor(
+      $form,
+      $scope.querySelector("[data-deck-suggestions]"),
+      signal,
+    ).ready();
   }
   let $ratedReview = $scope.querySelector("[data-review-rating]");
   if ($ratedReview) celebrateReview(Number($ratedReview.dataset.reviewRating));

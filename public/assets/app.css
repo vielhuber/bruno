@@ -192,6 +192,10 @@ img, video, audio { max-width: 100%; }
 .notice { background: var(--accent-surface); color: var(--accent-hover); padding: 12px 14px; border-radius: 10px; margin: 0 0 14px; font-size: .92rem; }
 .notice.error { background: #432831; color: #ffb9c5; }
 .mnemonic-progress { margin-bottom: 14px; }
+[data-deck-suggestions] > [role="status"]:not(:empty) { margin-bottom: 12px; }
+.suggestion-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: 12px; }
+.suggestion { display: grid; gap: 5px; align-content: start; text-align: start; overflow-wrap: anywhere; }
+.suggestion:hover, .suggestion:focus-visible { background: var(--accent-surface); border-color: var(--accent); }
 
 .workspace.study-workspace { display: flex; flex-direction: column; padding-bottom: calc(8px + env(safe-area-inset-bottom)); }
 .study-workspace > .back-link { align-self: start; }

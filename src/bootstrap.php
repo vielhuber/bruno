@@ -14,6 +14,7 @@ require_once __DIR__ . '/BackupHistory.php';
 require_once __DIR__ . '/CronHistory.php';
 require_once __DIR__ . '/Account.php';
 require_once __DIR__ . '/Credentials.php';
+require_once __DIR__ . '/SuggestionHistory.php';
 require_once __DIR__ . '/Upload.php';
 require_once __DIR__ . '/GatewayGemini.php';
 require_once __DIR__ . '/GatewayCodex.php';

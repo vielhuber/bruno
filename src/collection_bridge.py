@@ -105,6 +105,15 @@ def dispatch(directory, request):
             return {'assigned': deck['name']}
         if action == 'list':
             return deck_list(col, owner)
+        if action == 'suggestion-context':
+            decks = col.decks.all()
+            return {
+                'titles': [deck['name'] for deck in decks],
+                'owned': [
+                    {'title': deck['name'], 'focus': meta.get('focus') or ''}
+                    for deck in decks if (meta := metadata(deck)).get('owner') == owner
+                ],
+            }
         if action == 'daily-study':
             decks = [deck for deck in deck_list(col, owner) if deck['due'] > 0]
             remaining = sum(deck['due'] for deck in decks)

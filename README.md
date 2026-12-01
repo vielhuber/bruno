@@ -23,9 +23,9 @@ unset password
 
 Fehlt auf dem Shared Host `ensurepip`, die beiden Python-Schritte durch `python3 -m venv --without-pip .venv` und `python3 -m pip --python .venv/bin/python install -r requirements.txt` ersetzen.
 
-`config.local.php`: privates Datenverzeichnis und KI-Schlüssel für `ai.rebuhleiv.xyz` setzen (auch für Bild-Eselsbrücken). Kartenvorschau und Textbewertungen nutzen `gpt-6.2-sol` über CLIProxyAPI und aihelper. Sprachantworten verwenden Gemini. Web und Cron müssen als derselbe Benutzer laufen.
+`config.local.php`: privates Datenverzeichnis und KI-Schlüssel für `ai.rebuhleiv.xyz` setzen (auch für Bild-Eselsbrücken). Stapelvorschläge, Kartenvorschau und Textbewertungen nutzen `gpt-6.2-sol` über CLIProxyAPI und aihelper. Sprachantworten verwenden Gemini. Web und Cron müssen als derselbe Benutzer laufen.
 
-Beim Erstellen sind 1 bis 250 Karten wählbar (Standard: 10). Die KI liest bis zu zehn Vorlagen mit insgesamt höchstens 8 MB. Schülerunterlagen vor dem Upload anonymisieren. Gibt man die Kartenvorschau frei, speichert bruno den Stapel direkt in Anki.
+Beim Erstellen sind 1 bis 250 Karten wählbar (Standard: 10). „Vorschläge“ lädt neue Themen und füllt beim Auswählen das Formular aus. Die KI liest bis zu zehn Vorlagen mit insgesamt höchstens 8 MB. Schülerunterlagen vor dem Upload anonymisieren. Gibt man die Kartenvorschau frei, speichert bruno den Stapel direkt in Anki.
 
 Ein separates Login-Cookie hält die Anmeldung 30 Tage lang ab dem Login, auch nach einem Deployment. Alle angemeldeten Konten können unter „Benutzer“ Konten verwalten und Passwörter zurücksetzen. Das eigene Profil ist dort beim eigenen Konto erreichbar. Beim Löschen bleiben Anki-Stapel erhalten. Das letzte Konto lässt sich nicht löschen.
 

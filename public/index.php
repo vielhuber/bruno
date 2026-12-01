@@ -56,6 +56,7 @@ $flash = $_SESSION['flash'] ?? '';
 $verb = '';
 $ajaxSync = false;
 $ajaxReview = false;
+$ajaxSuggestions = false;
 $view = 'home';
 $deckId = 0;
 $settings = ['ai' => $config['ai_key'] !== '', 'sync' => $sync->isConfigured()];
@@ -202,6 +203,7 @@ try {
     $isJson = ($_SERVER['HTTP_ACCEPT'] ?? '') === 'application/json';
     $ajaxSync = $verb === 'sync-now' && $isJson;
     $ajaxReview = $verb === 'answer' && $isJson;
+    $ajaxSuggestions = $verb === 'suggest-decks';
     $view = input($_GET, key: 'view') ?: 'home';
     if (in_array($view, ['backups', 'sync', 'cron'], strict: true)) {
         if (in_array($_SERVER['REQUEST_METHOD'], ['GET', 'HEAD'], strict: true)) {
@@ -209,7 +211,7 @@ try {
         }
         $view = 'maintenance';
     }
-    if ($view !== 'media-status' && !$ajaxSync) {
+    if ($view !== 'media-status' && !$ajaxSync && !$ajaxSuggestions) {
         unset($_SESSION['flash']);
     }
     $deckId = (int) input($_POST + $_GET, key: 'deck');
@@ -383,6 +385,22 @@ try {
             }
             $_SESSION['flash'] = 'Stapel gelöscht.';
             go('decks');
+        }
+
+        if ($ajaxSuggestions) {
+            if (!$settings['ai']) {
+                throw new AppException('Kein KI-Zugang eingerichtet.', 503);
+            }
+            session_write_close();
+            $context = $anki->call('suggestion-context', $request);
+            $history = new SuggestionHistory($config['data_dir']);
+            $suggestions = $gateway->deckSuggestions(array_merge($context['owned'], $history->recent($account->id)));
+            respond(['suggestions' => $history->keepNew(
+                owner: $account->id,
+                suggestions: $suggestions,
+                occupiedTitles: $context['titles'],
+                existingTopics: array_column($context['owned'], 'focus'),
+            )]);
         }
 
         if ($verb === 'generate') {
@@ -683,7 +701,7 @@ try {
 } catch (AppException | PDOException $error) {
     $errorMessage = $error instanceof AppException ? $error->getMessage() : 'Die Anmeldung ist momentan nicht verfügbar.';
     http_response_code($error instanceof AppException ? ($error->getCode() ?: 400) : 503);
-    if ($ajaxSync || $ajaxReview || in_array($verb, ['grade', 'grade-answer', 'study-hint', 'study-hint-image'], strict: true) || $view === 'media-status') {
+    if ($ajaxSync || $ajaxReview || $ajaxSuggestions || in_array($verb, ['grade', 'grade-answer', 'study-hint', 'study-hint-image'], strict: true) || $view === 'media-status') {
         respond(['error' => $errorMessage]);
     }
     if ($view === 'media') {

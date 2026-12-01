@@ -72,9 +72,9 @@ if ($view === 'create' && !isset($_POST['type'])) {
     <link rel="icon" type="image/svg+xml" href="/assets/icon.svg?v=4">
     <link rel="apple-touch-icon" href="/assets/icon-192.png?v=4">
     <link rel="manifest" href="/manifest.webmanifest?v=4">
-    <link rel="stylesheet" href="/assets/app.css?v=55">
+    <link rel="stylesheet" href="/assets/app.css?v=56">
     <script defer src="/assets/canvas-confetti-1.9.4.js"></script>
-    <script defer src="/assets/app.js?v=48" data-app-script></script>
+    <script defer src="/assets/app.js?v=49" data-app-script></script>
 </head>
 <body class="<?= $account === null ? 'guest' : 'signed-in' ?>">
 <div id="app">
@@ -358,6 +358,19 @@ if ($view === 'create' && !isset($_POST['type'])) {
                     </label>
                     <button type="submit" class="button primary" <?= $settings['ai'] ? '' : 'disabled' ?>><?= $actionLabel(text: 'Kartenvorschau erstellen', emoji: '✨') ?></button>
                 </form>
+                <?php if ($settings['ai']): ?>
+                    <section class="page-actions" aria-labelledby="deck-suggestions" data-deck-suggestions hidden>
+                        <header class="section-header">
+                            <h2 id="deck-suggestions">Vorschläge</h2>
+                            <form method="post" action="<?= $route('create') ?>">
+                                <?php $hidden(verb: 'suggest-decks'); ?>
+                                <button type="submit" class="button secondary"><?= $actionLabel(text: 'Vorschläge laden', emoji: '✨') ?></button>
+                            </form>
+                        </header>
+                        <p class="muted small" role="status"></p>
+                        <div class="suggestion-grid" data-suggestion-results></div>
+                    </section>
+                <?php endif; ?>
             <?php break;
                 case 'preview': ?>
                 <?php
