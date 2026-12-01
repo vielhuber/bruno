@@ -341,12 +341,14 @@ if ($view === 'create' && !isset($editorValues['type'])) {
                     <label>Stapelname
                         <input name="title" maxlength="100" placeholder="Englisch · Ferien" value="<?= escape(input($editorValues, key: 'title')) ?>">
                     </label>
-                    <label>Kartentyp
-                        <select name="type">
+                    <label>
+                        <span id="card-type-label">Kartentyp</span>
+                        <select name="type" aria-labelledby="card-type-label" aria-describedby="card-type-help">
                             <option value="vocabulary" <?= $selectedType === 'vocabulary' ? 'selected' : '' ?>>Vokabeln</option>
                             <option value="topic" <?= $selectedType === 'topic' ? 'selected' : '' ?>>Wissensfragen</option>
                             <option value="test" <?= $selectedType === 'test' ? 'selected' : '' ?>>Schülertest</option>
                         </select>
+                        <span class="muted small" id="card-type-help">Für Sachfragen „Wissensfragen“ wählen. Für Vokabeln ohne Vorlage die Fremdsprache im Schwerpunkt angeben.</span>
                     </label>
                     <label>Anzahl der Karten
                         <input name="card_count" type="number" min="1" max="<?= Gateway::MAX_CARD_COUNT ?>" step="1" required value="<?= escape(input($editorValues + ['card_count' => (string) Gateway::DEFAULT_CARD_COUNT], key: 'card_count')) ?>">

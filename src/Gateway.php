@@ -44,7 +44,8 @@ final class Gateway
             'vocabulary' => 'Erstelle Vokabelkarten: front ist immer Deutsch, back immer die angegebene Fremdsprache. '
                 . 'Sortiere fremdsprachig beginnende Vorlagen (etwa lateinische Wortlisten) in diese Richtung um. '
                 . 'Nur eine Karte je Vokabelpaar; keine Karte in Gegenrichtung erstellen. '
-                . 'Aus Vorlagen nur klar belegte Vokabeln extrahieren. Ohne Vorlage ist die Fremdsprache im Thema angegeben.',
+                . 'Aus Vorlagen nur klar belegte Vokabeln extrahieren. Ohne Vorlage verwende die Fremdsprache aus Titel oder Schwerpunkt. '
+                . 'Ist ohne Vorlage keine Fremdsprache angegeben, gib {"cards":[]} zurück.',
             'test' => 'Leite aus den erkennbaren fachlichen Fehlern in den Vorlagen neue Übungsfragen ab. '
                 . 'Wenn keine Fehler klar erkennbar sind, prüfe den Stoff mit neuen Fragen.',
             default => 'Erstelle kurze, atomare und eindeutig beantwortbare Lernfragen zum Thema.',
@@ -77,11 +78,13 @@ final class Gateway
             $seen[$pair] = true;
             $cards[] = $item;
         }
-        if ($cards === [] && $previousCards === []) {
-            throw new AppException('Die KI hat keine vollständigen Karten gefunden.', 502);
+        if ($cards !== [] || $previousCards !== []) {
+            return $cards;
         }
-
-        return $cards;
+        if ($type === 'vocabulary' && $documents === []) {
+            throw new AppException('Keine Vokabeln gefunden. Für Sachfragen „Wissensfragen“ wählen. Für Vokabeln ohne Vorlage die Fremdsprache angeben.', 422);
+        }
+        throw new AppException('Die KI hat keine vollständigen Karten gefunden.', 502);
     }
 
     /**
