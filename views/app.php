@@ -121,9 +121,6 @@ if ($view === 'create' && !isset($_POST['type'])) {
                     <a href="/" <?= $view === 'home' ? 'aria-current="page"' : '' ?>>
                         <?= $actionLabel(text: 'START', emoji: '🏠') ?>
                     </a>
-                    <a href="<?= $route('create') ?>" <?= in_array($view, ['create', 'preview'], strict: true) ? 'aria-current="page"' : '' ?>>
-                        <?= $actionLabel(text: 'Erstellen', emoji: '✨') ?>
-                    </a>
                     <a href="<?= $route('review') ?>" <?= in_array($view, ['review', 'study'], strict: true) ? 'aria-current="page"' : '' ?>>
                         <?= $actionLabel(text: 'Fach wählen', emoji: '🔁') ?>
                     </a>
@@ -134,6 +131,9 @@ if ($view === 'create' && !isset($_POST['type'])) {
                         </button>
                         <span role="status"></span>
                     </form>
+                    <a href="<?= $route('create') ?>" <?= in_array($view, ['create', 'preview'], strict: true) ? 'aria-current="page"' : '' ?>>
+                        <?= $actionLabel(text: 'Erstellen', emoji: '✨') ?>
+                    </a>
                     <a href="<?= $route('decks') ?>" <?= in_array($view, ['decks', 'deck'], strict: true) ? 'aria-current="page"' : '' ?>><?= $actionLabel(text: 'Stapel verwalten', emoji: '🗂️') ?></a>
                     <a href="<?= $route('users') ?>" <?= in_array($view, ['users', 'profile'], strict: true) ? 'aria-current="page"' : '' ?>><?= $actionLabel(text: 'Benutzer', emoji: '👥') ?></a>
                     <a href="<?= $route('maintenance') ?>" <?= $view === 'maintenance' ? 'aria-current="page"' : '' ?>><?= $actionLabel(text: 'Wartung', emoji: '⏱️') ?></a>
