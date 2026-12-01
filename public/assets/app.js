@@ -1075,7 +1075,7 @@ class Navigation {
     });
     this.mount();
     let $splash = document.querySelector(Navigation.DECK_TRANSITION);
-    if ($splash) this.dismissDeckTransition($splash);
+    if ($splash) this.dismissDeckTransition($splash, this.pageEvents.signal);
   }
 
   accepts(url) {
@@ -1181,10 +1181,8 @@ class Navigation {
         .dailyDeck;
       let $splash = page.querySelector(Navigation.DECK_TRANSITION);
       if ($splash && currentDeck !== nextDeck) {
-        document.body.append($splash);
-        this.$root.inert = true;
+        this.$root.before($splash);
         await this.dismissDeckTransition($splash, controller.signal);
-        this.$root.inert = false;
         if (controller.signal.aborted) return;
       }
       this.pageEvents.abort();
