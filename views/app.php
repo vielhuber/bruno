@@ -72,9 +72,9 @@ if ($view === 'create' && !isset($_POST['type'])) {
     <link rel="icon" type="image/svg+xml" href="/assets/icon.svg?v=4">
     <link rel="apple-touch-icon" href="/assets/icon-192.png?v=4">
     <link rel="manifest" href="/manifest.webmanifest?v=4">
-    <link rel="stylesheet" href="/assets/app.css?v=57">
+    <link rel="stylesheet" href="/assets/app.css?v=58">
     <script defer src="/assets/canvas-confetti-1.9.4.js"></script>
-    <script defer src="/assets/app.js?v=50" data-app-script></script>
+    <script defer src="/assets/app.js?v=51" data-app-script></script>
 </head>
 <body class="<?= $account === null ? 'guest' : 'signed-in' ?>">
 <div id="app">
@@ -360,13 +360,14 @@ if ($view === 'create' && !isset($_POST['type'])) {
                 </form>
                 <?php if ($settings['ai']): ?>
                     <section class="page-actions" aria-labelledby="deck-suggestions" data-deck-suggestions hidden>
-                        <header class="section-header">
-                            <h2 id="deck-suggestions">Vorschläge</h2>
-                            <form method="post" action="<?= $route('create') ?>">
-                                <?php $hidden(verb: 'suggest-decks'); ?>
-                                <button type="submit" class="button secondary"><?= $actionLabel(text: 'Vorschläge laden', emoji: '✨') ?></button>
-                            </form>
-                        </header>
+                        <header class="section-header"><h2 id="deck-suggestions">Vorschläge</h2></header>
+                        <form class="form-grid suggestion-form" method="post" action="<?= $route('create') ?>">
+                            <?php $hidden(verb: 'suggest-decks'); ?>
+                            <label>Themenwunsch (optional)
+                                <textarea name="prompt" rows="2" maxlength="<?= Gateway::MAX_SUGGESTION_PROMPT_LENGTH ?>" placeholder="Beispielsweise Vulkane in Europa für die 5. Klasse"></textarea>
+                            </label>
+                            <button type="submit" class="button secondary"><?= $actionLabel(text: 'Neue Vorschläge', emoji: '✨') ?></button>
+                        </form>
                         <p class="muted small" role="status"></p>
                         <div class="suggestion-grid" data-suggestion-results></div>
                     </section>

@@ -391,10 +391,14 @@ try {
             if (!$settings['ai']) {
                 throw new AppException('Kein KI-Zugang eingerichtet.', 503);
             }
+            $topicRequest = input($_POST, key: 'prompt', maximum: Gateway::MAX_SUGGESTION_PROMPT_LENGTH);
             session_write_close();
             $context = $anki->call('suggestion-context', $request);
             $history = new SuggestionHistory($config['data_dir']);
-            $suggestions = $gateway->deckSuggestions(array_merge($context['owned'], $history->recent($account->id)));
+            $suggestions = $gateway->deckSuggestions(
+                excluded: array_merge($context['owned'], $history->recent($account->id)),
+                topicRequest: $topicRequest,
+            );
             respond(['suggestions' => $history->keepNew(
                 owner: $account->id,
                 suggestions: $suggestions,

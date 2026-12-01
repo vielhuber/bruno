@@ -193,6 +193,7 @@ img, video, audio { max-width: 100%; }
 .notice.error { background: #432831; color: #ffb9c5; }
 .mnemonic-progress { margin-bottom: 14px; }
 [data-deck-suggestions] > [role="status"]:not(:empty) { margin-bottom: 12px; }
+.suggestion-form { grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 12px; margin-bottom: 12px; }
 .suggestion-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
 .suggestion { display: grid; gap: 5px; align-content: start; text-align: start; overflow-wrap: anywhere; }
 .suggestion:hover, .suggestion:focus-visible { background: var(--accent-surface); border-color: var(--accent); }
@@ -334,7 +335,7 @@ img, video, audio { max-width: 100%; }
 }
 
 @media (max-width: 480px) {
-    .suggestion-grid { grid-template-columns: minmax(0, 1fr); }
+    .suggestion-form, .suggestion-grid { grid-template-columns: minmax(0, 1fr); }
 }
 
 @media (max-width: 360px) {

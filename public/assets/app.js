@@ -806,7 +806,6 @@ class Editor {
           return $tile;
         });
         $results.replaceChildren(...tiles);
-        setActionLabel($submit, "Neue Vorschläge", "✨");
         $status.textContent = tiles.length
           ? "Wähle einen Vorschlag für deinen Stapel."
           : "Keine neuen Vorschläge gefunden. Versuch es erneut.";
@@ -820,7 +819,6 @@ class Editor {
         $results.removeAttribute("aria-busy");
       }
     });
-    if (!this.$suggestions.hidden && !$title.value) $request.requestSubmit();
   }
 }
 
