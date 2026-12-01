@@ -1035,7 +1035,7 @@ class Navigation {
   static SCRIPT = "[data-app-script]";
   static ERROR = "[data-navigation-error]";
   static DAILY_DECK = "[data-daily-deck]";
-  static DECK_TRANSITION_MS = 1250;
+  static DECK_TRANSITION = ".deck-transition";
 
   constructor($root) {
     this.$root = $root;
@@ -1074,6 +1074,8 @@ class Navigation {
       }
     });
     this.mount();
+    let $splash = document.querySelector(Navigation.DECK_TRANSITION);
+    if ($splash) this.dismissDeckTransition($splash);
   }
 
   accepts(url) {
@@ -1124,6 +1126,17 @@ class Navigation {
     backgroundMusic.update(this.$root.querySelector(BackgroundMusic.CONTROL));
   }
 
+  async dismissDeckTransition($splash, signal) {
+    let animation = $splash.getAnimations()[0];
+    if (animation) {
+      let cancel = () => animation.cancel();
+      signal?.addEventListener("abort", cancel, { once: true });
+      await animation.finished.catch(() => {});
+      signal?.removeEventListener("abort", cancel);
+    }
+    $splash.remove();
+  }
+
   async open(url, { body, replace = false, startRecording = false } = {}) {
     this.request?.controller.abort();
     let controller = new AbortController();
@@ -1164,30 +1177,13 @@ class Navigation {
       }
       let currentDeck = this.$root.querySelector(Navigation.DAILY_DECK)?.dataset
         .dailyDeck;
-      let $nextDeck = $next.querySelector(Navigation.DAILY_DECK);
-      if (
-        currentDeck &&
-        $nextDeck &&
-        currentDeck !== $nextDeck.dataset.dailyDeck
-      ) {
-        let $splash = document.createElement("div");
-        $splash.className = "deck-transition";
-        $splash.setAttribute("role", "status");
-        $splash.textContent = $nextDeck.querySelector("h1").textContent;
+      let nextDeck = $next.querySelector(Navigation.DAILY_DECK)?.dataset
+        .dailyDeck;
+      let $splash = page.querySelector(Navigation.DECK_TRANSITION);
+      if ($splash && currentDeck !== nextDeck) {
         document.body.append($splash);
         this.$root.inert = true;
-        await new Promise((resolve) => {
-          let timer = window.setTimeout(resolve, Navigation.DECK_TRANSITION_MS);
-          controller.signal.addEventListener(
-            "abort",
-            () => {
-              window.clearTimeout(timer);
-              resolve();
-            },
-            { once: true },
-          );
-        });
-        $splash.remove();
+        await this.dismissDeckTransition($splash, controller.signal);
         this.$root.inert = false;
         if (controller.signal.aborted) return;
       }

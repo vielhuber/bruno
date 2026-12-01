@@ -73,11 +73,14 @@ if ($view === 'create' && !isset($editorValues['type'])) {
     <link rel="icon" type="image/svg+xml" href="/assets/icon.svg?v=4">
     <link rel="apple-touch-icon" href="/assets/icon-192.png?v=4">
     <link rel="manifest" href="/manifest.webmanifest?v=4">
-    <link rel="stylesheet" href="/assets/app.css?v=59">
+    <link rel="stylesheet" href="/assets/app.css?v=60">
     <script defer src="/assets/canvas-confetti-1.9.4.js"></script>
-    <script defer src="/assets/app.js?v=52" data-app-script></script>
+    <script defer src="/assets/app.js?v=53" data-app-script></script>
 </head>
 <body class="<?= $account === null ? 'guest' : 'signed-in' ?>">
+<?php if ($view === 'home' && isset($data['card'])): ?>
+    <div class="deck-transition" role="status"><?= escape($data['name']) ?></div>
+<?php endif; ?>
 <div id="app">
 <?php if ($account === null): ?>
     <main class="guest-main" id="main">
