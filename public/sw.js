@@ -1,8 +1,8 @@
-let cacheName = "bruno-shell-v84";
+let cacheName = "bruno-shell-v85";
 let offlinePage = "/assets/offline.html?v=63";
 let shell = [
-  "/assets/app.css?v=63",
-  "/assets/app.js?v=57",
+  "/assets/app.css?v=64",
+  "/assets/app.js?v=58",
   "/assets/nunito-latin.woff2",
   "/assets/nunito-latin-ext.woff2",
   "/assets/noto-color-emoji-buttons.woff2",

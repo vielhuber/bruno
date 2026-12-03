@@ -1,5 +1,6 @@
 let launchConfetti;
 let ratingAudio;
+let $ratingMotivation;
 
 function celebrationCanvas() {
   if (
@@ -27,6 +28,34 @@ function confettiViewport() {
 }
 
 function celebrateReview(rating) {
+  $ratingMotivation?.remove();
+  if (rating === 1 || rating === 4) {
+    let words =
+      rating === 1
+        ? [
+            "Uh, oh.",
+            "Nap!",
+            "Oops!",
+            "Huch!",
+            "Uff!",
+            "Auweia!",
+            "Oha!",
+            "Puh!",
+            "Oje!",
+            "Hoppla!",
+          ]
+        : ["MASTER!", "Yeeeah!"];
+    let $motivation = document.createElement("div");
+    let $word = document.createElement("span");
+    $motivation.className = "rating-motivation";
+    $motivation.dataset.rating = rating;
+    $motivation.setAttribute("aria-hidden", "true");
+    $word.textContent = words[Math.floor(Math.random() * words.length)];
+    $motivation.append($word);
+    document.body.append($motivation);
+    $ratingMotivation = $motivation;
+    window.setTimeout(() => $motivation.remove(), 1250);
+  }
   if (rating <= 2 && !window.OffscreenCanvas?.prototype.transferToImageBitmap) {
     return;
   }
