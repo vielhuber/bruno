@@ -15,6 +15,7 @@ from urllib.parse import unquote
 
 from anki.collection import AddNoteRequest, Collection
 from anki.decks import DEFAULT_DECK_ID
+from anki.errors import NotFoundError
 from anki.stdmodels import get_stock_notetypes
 
 MARKER = re.compile(r'<!--bruno:([A-Za-z0-9_-]+)-->')
@@ -223,7 +224,18 @@ def card_content(card):
     }
 
 
-def study(col, deck):
+def review_card(col, deck, review):
+    message = 'Die Karte ist nicht mehr aktuell. Die Lernrunde wurde aktualisiert.'
+    try:
+        card = col.get_card(review['card'])
+    except NotFoundError as error:
+        raise Rejected(message, 409) from error
+    if card.queue < 0 or (card.did, card.reps, card.mod) != (deck['id'], review['reps'], review['modified']):
+        raise Rejected(message, 409)
+    return card
+
+
+def study(col, deck, review=None):
     meta = metadata(deck)
     result = {
         'deck': deck['id'], 'name': deck['name'], 'card': None, 'remaining': 0,
@@ -231,28 +243,30 @@ def study(col, deck):
         'allowReversedReviews': meta.get('allowReversedReviews') is True,
     }
     with selected_deck(col, deck['id']):
-        queue = col.sched.get_queued_cards()
-        if not queue.cards:
-            return result
-        result['remaining'] = queue.new_count + queue.learning_count + queue.review_count
-        queued = queue.cards[0]
-        card = col.get_card(queued.card.id)
-        if card.did != deck['id']:
-            raise Rejected('Die Karte wurde in Anki verschoben. Bitte den Stapel neu öffnen.', 409)
+        if review is None:
+            queue = col.sched.get_queued_cards()
+            if not queue.cards:
+                return result
+            result['remaining'] = queue.new_count + queue.learning_count + queue.review_count
+            queued = queue.cards[0]
+            card = col.get_card(queued.card.id)
+            if card.did != deck['id']:
+                raise Rejected('Die Karte wurde in Anki verschoben. Bitte den Stapel neu öffnen.', 409)
+            intervals = list(col.sched.describe_next_states(queued.states))
+        else:
+            card = review_card(col, deck, review)
+            intervals = []
         result['card'] = card_content(card) | {
             'id': card.id, 'reps': card.reps, 'modified': card.mod,
-            'intervals': list(col.sched.describe_next_states(queued.states)),
+            'intervals': intervals,
         } | card_mnemonic_status(col, deck, card)
     return result
 
 
 def answer_card(col, deck, request, *, count_remaining):
     with selected_deck(col, deck['id']):
-        card = col.sched.getCard()
-        if not card or (card.did, card.id, card.reps, card.mod) != (
-            deck['id'], request['card'], request['reps'], request['modified'],
-        ):
-            raise Rejected('Diese Karte ist nicht mehr aktuell. Bitte die Lernrunde neu öffnen.', 409)
+        card = review_card(col, deck, request)
+        card.start_timer()
         card.timer_started -= max(0, min(request['elapsed'], 120))
         col.sched.answerCard(card, request['rating'])
         if count_remaining:

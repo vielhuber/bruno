@@ -157,7 +157,7 @@ def dispatch(directory, request):
             col.decks.remove([deck['id']])
             return None
         if action == 'study':
-            return study(col, deck)
+            return study(col, deck, review=request if 'card' in request else None)
         if action == 'answer':
             remaining = answer_card(col, deck, request, count_remaining=request.get('countSubjectRemaining', False))
             if request.get('daily'):

@@ -273,6 +273,9 @@ class Study {
         signal,
       });
       let result = await response.json();
+      if (verb === "study-hint" && (await this.refreshStaleReview(result))) {
+        return null;
+      }
       if (!response.ok) throw new Error(result.error);
       return result;
     };
@@ -281,6 +284,7 @@ class Study {
       this.setBusy(true);
       try {
         let result = await requestHint("study-hint");
+        if (!result) return;
         this.hintUsed = true;
         this.$ratings.querySelector('[name="rating"][value="4"]').disabled =
           true;
@@ -603,6 +607,7 @@ class Study {
         body: payload,
       });
       result = await response.json();
+      if (await this.refreshStaleReview(result)) return;
       if (!response.ok) throw new Error(result.error);
     } catch (error) {
       this.$feedback.classList.add("error");
@@ -631,6 +636,7 @@ class Study {
         body: payload,
       });
       let result = await response.json();
+      if (await this.refreshStaleReview(result)) return;
       if (!response.ok) {
         throw new Error(
           result.error || "Die Antwort konnte nicht geprüft werden.",
@@ -668,6 +674,14 @@ class Study {
 
   loadNext(url, startRecording = false) {
     return navigation.open(new URL(url), { replace: true, startRecording });
+  }
+
+  async refreshStaleReview(result) {
+    if (!result.refresh) return false;
+    if (!this.signal.aborted && !navigation.request) {
+      await this.loadNext(this.$ratings.action);
+    }
+    return true;
   }
 
   reveal() {

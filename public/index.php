@@ -126,7 +126,7 @@ $endBrowserLogin = static function () use ($setLoginCookie): never {
 /**
  * Reverse one block per cycle only for opted-in decks, without changing the scheduled card.
  *
- * @param array{owner: string, deck: int} $request
+ * @param array{owner: string, deck: int, card?: int, reps?: int, modified?: int} $request
  * @return array<string, mixed>
  */
 function study(AnkiBridge $anki, array $request, bool $daily = false): array
@@ -584,13 +584,10 @@ try {
                 ])]);
             }
             if ($verb !== 'answer') {
-                $presentation = study($anki, $request);
+                $presentation = study($anki, $request + $values);
                 $card = $presentation['card'];
-                if (
-                    !$card || $card['id'] !== $values['card'] || $card['reps'] !== $values['reps'] || $card['modified'] !== $values['modified']
-                    || (int) $presentation['reversed'] !== (int) input($_POST, key: 'reversed')
-                ) {
-                    throw new AppException('Diese Karte ist nicht mehr aktuell. Bitte die Lernrunde neu öffnen.', 409);
+                if ((int) $presentation['reversed'] !== (int) input($_POST, key: 'reversed')) {
+                    throw new AppException('Die Abfragerichtung hat sich geändert. Die Lernrunde wurde aktualisiert.', 409);
                 }
                 if ($verb === 'study-hint') {
                     if ($presentation['hintText'] === '') {
@@ -726,6 +723,13 @@ try {
 } catch (AppException | PDOException $error) {
     $errorMessage = $error instanceof AppException ? $error->getMessage() : 'Die Anmeldung ist momentan nicht verfügbar.';
     http_response_code($error instanceof AppException ? ($error->getCode() ?: 400) : 503);
+    if ($error instanceof AppException && $error->getCode() === 409 && in_array($verb, ['answer', 'grade-answer', 'study-hint'], strict: true)) {
+        $_SESSION['flash'] = $errorMessage;
+        if ($ajaxReview || $verb !== 'answer') {
+            respond(['error' => $errorMessage, 'refresh' => true]);
+        }
+        go($view === 'home' ? 'home' : 'study', $deckId);
+    }
     if ($ajaxSync || $ajaxReview || $ajaxSuggestions || in_array($verb, ['grade', 'grade-answer', 'study-hint', 'study-hint-image'], strict: true) || $view === 'media-status') {
         respond(['error' => $errorMessage]);
     }
