@@ -4,3 +4,4 @@
 /.venv/
 /vendor/
 __pycache__/
+/composer.lock
