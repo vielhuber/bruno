@@ -74,9 +74,9 @@ if ($view === 'create' && !isset($editorValues['type'])) {
     <link rel="icon" type="image/svg+xml" href="/assets/icon.svg?v=4">
     <link rel="apple-touch-icon" href="/assets/icon-192.png?v=4">
     <link rel="manifest" href="/manifest.webmanifest?v=4">
-    <link rel="stylesheet" href="/assets/app.css?v=66">
+    <link rel="stylesheet" href="/assets/app.css?v=67">
     <script defer src="/assets/canvas-confetti-1.9.4.js"></script>
-    <script defer src="/assets/app.js?v=60" data-app-script></script>
+    <script defer src="/assets/app.js?v=61" data-app-script></script>
 </head>
 <body class="<?= $account === null ? 'guest' : 'signed-in' ?>">
 <?php if ($studyView && isset($data['card'])): ?>
@@ -541,12 +541,14 @@ if ($view === 'create' && !isset($editorValues['type'])) {
                         <dialog id="delete-card-dialog" class="panel card-delete-dialog" aria-labelledby="delete-card-title" aria-describedby="delete-card-description">
                             <h2 id="delete-card-title">Karte löschen?</h2>
                             <p id="delete-card-description" class="muted">Die Karte wird endgültig aus Anki gelöscht.</p>
-                            <form method="post" action="<?= $studyUrl ?>" data-delete-card>
-                                <?php $hidden(verb: 'delete-card', fields: $reviewFields); ?>
-                                <button type="button" class="button secondary" data-cancel-delete-card>Abbrechen</button>
-                                <button type="submit" class="button danger">Löschen</button>
+                            <form method="dialog">
+                                <button type="submit" class="button secondary">Abbrechen</button>
+                                <button type="submit" class="button danger" value="delete">Löschen</button>
                             </form>
                         </dialog>
+                        <form method="post" action="<?= $studyUrl ?>" data-delete-card hidden>
+                            <?php $hidden(verb: 'delete-card', fields: $reviewFields); ?>
+                        </form>
                         <div class="study-controls">
                             <div data-answer-actions hidden>
                                 <?php if ($canGrade): ?>

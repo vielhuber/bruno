@@ -302,18 +302,32 @@ class Study {
     this.$deleteButton.addEventListener("click", () => {
       if (!navigation.request?.post) $deleteDialog.showModal();
     });
+    let closingDeleteDialog = false;
+    let closeDeleteDialog = async (event) => {
+      event.preventDefault();
+      if (closingDeleteDialog) return;
+      closingDeleteDialog = true;
+      let animations = $deleteDialog
+        .getAnimations({ subtree: true })
+        .filter((animation) => animation.currentTime > 0);
+      for (let animation of animations) {
+        animation.reverse();
+        animation.updatePlaybackRate(-2);
+      }
+      await Promise.allSettled(
+        animations.map((animation) => animation.finished),
+      );
+      if (signal.aborted) return;
+      $deleteDialog.close();
+      closingDeleteDialog = false;
+      if (event.submitter?.value === "delete") {
+        this.$root.querySelector("[data-delete-card]").requestSubmit();
+      }
+    };
     $deleteDialog
-      .querySelector("[data-cancel-delete-card]")
-      .addEventListener("click", () => $deleteDialog.close());
-    $deleteDialog
-      .querySelector("[data-delete-card]")
-      .addEventListener("submit", (event) => {
-        if (!$deleteDialog.open) {
-          event.preventDefault();
-          return;
-        }
-        $deleteDialog.close();
-      });
+      .querySelector("form")
+      .addEventListener("submit", closeDeleteDialog);
+    $deleteDialog.addEventListener("cancel", closeDeleteDialog);
     let requestHint = async (verb) => {
       let payload = new FormData(this.$ratings);
       payload.set("verb", verb);

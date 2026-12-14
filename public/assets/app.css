@@ -286,6 +286,17 @@ img, video, audio { max-width: 100%; }
 .card-delete-dialog form { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
 .card-delete-dialog .danger { background: #ffabb8; color: #381d26; }
 .card-delete-dialog .danger:hover:not(:disabled) { background: #ffcad3; }
+@media (prefers-reduced-motion: no-preference) {
+    .card-delete-dialog[open] { animation: delete-dialog-pop .42s ease-out both; }
+    .card-delete-dialog[open]::backdrop { animation: delete-backdrop-fade .42s ease-out both; }
+}
+@keyframes delete-dialog-pop {
+    0% { opacity: 0; transform: translateY(18px) scale(.86) rotate(-2deg); }
+    62% { opacity: 1; transform: translateY(-4px) scale(1.045) rotate(.6deg); }
+    82% { transform: translateY(1px) scale(.994); }
+    100% { opacity: 1; transform: none; }
+}
+@keyframes delete-backdrop-fade { from { opacity: 0; } }
 .study-controls { position: sticky; bottom: env(safe-area-inset-bottom, 0px); z-index: 2; background: var(--paper); padding-block: 4px; }
 .study-controls [data-record-status]:not(:empty) { margin-bottom: 8px; }
 .study-controls .form-grid { gap: 8px; }
