@@ -264,6 +264,8 @@ class Study {
     this.$actions = this.$root.querySelector("[data-answer-actions]");
     this.$reveal = this.$root.querySelector("[data-reveal]");
     this.$ratings = this.$root.querySelector("[data-ratings]");
+    let $deleteCard = this.$root.querySelector("[data-delete-card]");
+    this.$deleteButton = $deleteCard.querySelector("button");
     this.$form = this.$root.querySelector("[data-grade]");
     this.$feedback = this.$root.querySelector("[data-feedback]");
     this.$hint = this.$root.querySelector("[data-study-hint]");
@@ -289,8 +291,20 @@ class Study {
     });
     this.$ratings.addEventListener("submit", (event) => {
       event.preventDefault();
-      if (event.submitter && !event.submitter.disabled) {
+      if (
+        event.submitter &&
+        !event.submitter.disabled &&
+        !navigation.request?.post
+      ) {
         this.saveRating(event.submitter);
+      }
+    });
+    $deleteCard.addEventListener("submit", (event) => {
+      if (
+        this.$deleteButton.disabled ||
+        !window.confirm("Diese Karte endgültig aus Anki löschen?")
+      ) {
+        event.preventDefault();
       }
     });
     let requestHint = async (verb) => {
@@ -625,7 +639,10 @@ class Study {
     unlockRatingSound();
     let payload = new FormData(this.$ratings);
     payload.set("rating", $rating.value);
-    let $buttons = this.$ratings.querySelectorAll("button:not(:disabled)");
+    let $buttons = [
+      this.$deleteButton,
+      ...this.$ratings.querySelectorAll("button:not(:disabled)"),
+    ];
     for (let $button of $buttons) $button.disabled = true;
     this.$feedback.hidden = true;
     let result;

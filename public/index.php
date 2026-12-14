@@ -553,7 +553,7 @@ try {
             throw new AppException('Die Lernrunde wurde aktualisiert. Bitte die Seite neu laden.', 409);
         }
 
-        if (in_array($verb, ['answer', 'grade-answer', 'study-hint', 'study-hint-image'], strict: true)) {
+        if (in_array($verb, ['answer', 'grade-answer', 'study-hint', 'study-hint-image', 'delete-card'], strict: true)) {
             $values = [
                 'card' => (int) input($_POST, key: 'card'),
                 'reps' => (int) input($_POST, key: 'reps'),
@@ -563,6 +563,13 @@ try {
             $signature = hash_hmac('sha256', implode(':', [$deckId, ...$values]), $_SESSION['reviewSecret']);
             if (!hash_equals($signature, input($_POST, key: 'signature'))) {
                 throw new AppException('Bitte die Lernrunde neu öffnen.', 422);
+            }
+            if ($verb === 'delete-card') {
+                // grading may have changed the card version since it was shown
+                $anki->call('delete-card', $request + ['card' => $values['card']]);
+                unset($_SESSION['studyHints'][$deckId][$values['card']]);
+                $_SESSION[$studyAnsweredKey] = true;
+                go($view === 'home' ? 'home' : 'study', $deckId);
             }
             $elapsed = time() - $values['shown'];
             $feedback = null;

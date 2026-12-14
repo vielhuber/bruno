@@ -163,6 +163,12 @@ def dispatch(directory, request):
             if request.get('daily'):
                 return {'remaining': sum(item['due'] for item in deck_list(col, owner))}
             return {'remaining': remaining} if remaining is not None else None
+        if action == 'delete-card':
+            card_id = request['card']
+            if col.db.scalar('select did from cards where id = ?', card_id) != deck['id']:
+                raise Rejected('Karte nicht gefunden.', 404)
+            col.remove_cards_and_orphaned_notes([card_id])
+            return None
         if action == 'media-status':
             card_id = request['card']
             if col.db.scalar('select did from cards where id = ?', card_id) != deck['id']:

@@ -281,6 +281,8 @@ img, video, audio { max-width: 100%; }
 @keyframes mnemonic-spin { to { transform: rotate(1turn); } }
 .flashcard [data-feedback] { margin: 12px 0; }
 .flashcard .study-status:not(:empty) { margin: 10px 0; }
+.card-delete { margin-top: 12px; }
+.card-delete .button { min-height: 36px; padding: 5px 9px; font-size: .73rem; border-color: #774957; color: #ffb9c5; }
 .study-controls { position: sticky; bottom: env(safe-area-inset-bottom, 0px); z-index: 2; background: var(--paper); padding-block: 4px; }
 .study-controls [data-record-status]:not(:empty) { margin-bottom: 8px; }
 .study-controls .form-grid { gap: 8px; }

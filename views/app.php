@@ -74,9 +74,9 @@ if ($view === 'create' && !isset($editorValues['type'])) {
     <link rel="icon" type="image/svg+xml" href="/assets/icon.svg?v=4">
     <link rel="apple-touch-icon" href="/assets/icon-192.png?v=4">
     <link rel="manifest" href="/manifest.webmanifest?v=4">
-    <link rel="stylesheet" href="/assets/app.css?v=64">
+    <link rel="stylesheet" href="/assets/app.css?v=65">
     <script defer src="/assets/canvas-confetti-1.9.4.js"></script>
-    <script defer src="/assets/app.js?v=58" data-app-script></script>
+    <script defer src="/assets/app.js?v=59" data-app-script></script>
 </head>
 <body class="<?= $account === null ? 'guest' : 'signed-in' ?>">
 <?php if ($studyView && isset($data['card'])): ?>
@@ -513,6 +513,10 @@ if ($view === 'create' && !isset($editorValues['type'])) {
                                 <?php if ($card['answerMedia']): ?>
                                     <div class="card-media"><?php $cardMedia($card['answerMedia'], $deckId, $card['id']); ?></div>
                                 <?php endif; ?>
+                                <form class="card-delete" method="post" action="<?= $studyUrl ?>" data-delete-card>
+                                    <?php $hidden(verb: 'delete-card', fields: $reviewFields); ?>
+                                    <button type="submit" class="button secondary"><?= $actionLabel(text: 'Löschen', emoji: '🗑️') ?></button>
+                                </form>
                             </section>
                             <?php if ($hasMnemonic): ?>
                                 <div id="study-mnemonic" class="mnemonic" <?= $data['hintUsed'] ? '' : 'hidden' ?> data-study-mnemonic <?= $mnemonicPending ? 'data-media-status="' . $route('media-status', $deckId, ['card' => $card['id']]) . '"' : '' ?>>
