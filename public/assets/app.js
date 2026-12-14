@@ -264,8 +264,8 @@ class Study {
     this.$actions = this.$root.querySelector("[data-answer-actions]");
     this.$reveal = this.$root.querySelector("[data-reveal]");
     this.$ratings = this.$root.querySelector("[data-ratings]");
-    let $deleteCard = this.$root.querySelector("[data-delete-card]");
-    this.$deleteButton = $deleteCard.querySelector("button");
+    let $deleteDialog = this.$root.querySelector("#delete-card-dialog");
+    this.$deleteButton = this.$root.querySelector("[data-open-delete-card]");
     this.$form = this.$root.querySelector("[data-grade]");
     this.$feedback = this.$root.querySelector("[data-feedback]");
     this.$hint = this.$root.querySelector("[data-study-hint]");
@@ -299,14 +299,21 @@ class Study {
         this.saveRating(event.submitter);
       }
     });
-    $deleteCard.addEventListener("submit", (event) => {
-      if (
-        this.$deleteButton.disabled ||
-        !window.confirm("Diese Karte endgültig aus Anki löschen?")
-      ) {
-        event.preventDefault();
-      }
+    this.$deleteButton.addEventListener("click", () => {
+      if (!navigation.request?.post) $deleteDialog.showModal();
     });
+    $deleteDialog
+      .querySelector("[data-cancel-delete-card]")
+      .addEventListener("click", () => $deleteDialog.close());
+    $deleteDialog
+      .querySelector("[data-delete-card]")
+      .addEventListener("submit", (event) => {
+        if (!$deleteDialog.open) {
+          event.preventDefault();
+          return;
+        }
+        $deleteDialog.close();
+      });
     let requestHint = async (verb) => {
       let payload = new FormData(this.$ratings);
       payload.set("verb", verb);
@@ -370,7 +377,9 @@ class Study {
     if (speech && typeof SpeechSynthesisUtterance === "function") {
       speech.getVoices();
       for (let $speak of this.$root.querySelectorAll("[data-speak]")) {
-        let $face = $speak.closest("[data-speech-face]");
+        let $face = document.getElementById(
+          $speak.getAttribute("aria-controls"),
+        );
         let $speechText = $face.querySelector("[data-speech-text]");
         let $speechStatus = $face.querySelector("[data-speech-status]");
         $speak.hidden = false;
@@ -732,6 +741,7 @@ class Study {
 
   reveal() {
     this.$solution.hidden = false;
+    this.$root.querySelector("[data-revealed-card-tools]").hidden = false;
     if (this.$mnemonic) {
       this.$mnemonic.querySelector("[data-mnemonic-details]").hidden = false;
       this.$mnemonic.hidden = false;

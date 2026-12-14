@@ -32,9 +32,9 @@ $actionLabel = static function (string $text, string $emoji): string {
     $decoration = '<span class="action-emoji" aria-hidden="true">' . escape($emoji) . '</span>';
     return $decoration . '<span class="action-label">' . escape($text) . '</span>' . $decoration;
 };
-$speakButton = static function (string $label, string $language): void {
+$speakButton = static function (string $face, string $label, string $language): void {
     echo '<button type="button" class="button secondary icon-button" aria-label="' . escape($label)
-        . '" title="' . escape($label) . '" data-speak="' . escape($language) . '" hidden>'
+        . '" title="' . escape($label) . '" aria-controls="' . escape($face) . '" data-speak="' . escape($language) . '" hidden>'
         . '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></button>';
 };
 $label = match ($view) {
@@ -74,9 +74,9 @@ if ($view === 'create' && !isset($editorValues['type'])) {
     <link rel="icon" type="image/svg+xml" href="/assets/icon.svg?v=4">
     <link rel="apple-touch-icon" href="/assets/icon-192.png?v=4">
     <link rel="manifest" href="/manifest.webmanifest?v=4">
-    <link rel="stylesheet" href="/assets/app.css?v=65">
+    <link rel="stylesheet" href="/assets/app.css?v=66">
     <script defer src="/assets/canvas-confetti-1.9.4.js"></script>
-    <script defer src="/assets/app.js?v=59" data-app-script></script>
+    <script defer src="/assets/app.js?v=60" data-app-script></script>
 </head>
 <body class="<?= $account === null ? 'guest' : 'signed-in' ?>">
 <?php if ($studyView && isset($data['card'])): ?>
@@ -481,17 +481,27 @@ if ($view === 'create' && !isset($editorValues['type'])) {
                     ?>
                     <div class="study" data-study>
                         <article class="panel flashcard">
-                            <?php if ($data['hintText'] !== ''): ?>
-                                <button type="button" class="button secondary icon-button" aria-label="Tipp anzeigen" title="Tipp anzeigen" aria-controls="study-hint<?= $hasMnemonic ? ' study-mnemonic' : '' ?>" data-study-hint <?= $data['hintUsed'] ? 'data-hint-used' : '' ?> <?= $data['hintUsed'] && !$canGenerateImage ? 'disabled' : '' ?>>
-                                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6m-5 3h4M9 15v-1c0-.8-.5-1.3-1-1.8a6 6 0 1 1 8 0c-.5.5-1 1-1 1.8v1"/></svg>
-                                </button>
-                            <?php endif; ?>
-                            <div class="flashcard-prompt" data-speech-face>
+                            <div class="card-tools">
+                                <?php if ($data['vocabulary'] && $card['question'] !== ''): ?>
+                                    <?php $speakButton(face: 'card-question', label: 'Frage anhören', language: $data['questionLanguage']); ?>
+                                <?php endif; ?>
+                                <?php if ($data['hintText'] !== ''): ?>
+                                    <button type="button" class="button secondary icon-button" aria-label="Tipp anzeigen" title="Tipp anzeigen" aria-controls="study-hint<?= $hasMnemonic ? ' study-mnemonic' : '' ?>" data-study-hint <?= $data['hintUsed'] ? 'data-hint-used' : '' ?> <?= $data['hintUsed'] && !$canGenerateImage ? 'disabled' : '' ?>>
+                                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6m-5 3h4M9 15v-1c0-.8-.5-1.3-1-1.8a6 6 0 1 1 8 0c-.5.5-1 1-1 1.8v1"/></svg>
+                                    </button>
+                                <?php endif; ?>
+                                <div class="revealed-card-tools" data-revealed-card-tools hidden>
+                                    <?php if ($data['vocabulary'] && $card['answer'] !== ''): ?>
+                                        <?php $speakButton(face: 'solution', label: 'Lösung anhören', language: $data['answerLanguage']); ?>
+                                    <?php endif; ?>
+                                    <button type="button" class="button secondary icon-button" aria-label="Karte löschen" title="Karte löschen" aria-haspopup="dialog" aria-controls="delete-card-dialog" data-open-delete-card>
+                                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 4v5m4-5v5"/></svg>
+                                    </button>
+                                </div>
+                            </div>
+                            <div id="card-question" class="flashcard-prompt">
                                 <div class="card-face">
                                     <p class="question preline" data-speech-text="<?= escape($card['question']) ?>"><?= $cardText($card['question']) ?></p>
-                                    <?php if ($card['question'] !== ''): ?>
-                                        <?php $speakButton('Frage anhören', $data['questionLanguage']); ?>
-                                    <?php endif; ?>
                                 </div>
                                 <p class="small muted study-status" role="status" data-speech-status></p>
                                 <?php if ($card['questionMedia']): ?>
@@ -502,21 +512,14 @@ if ($view === 'create' && !isset($editorValues['type'])) {
                                 <?php endif; ?>
                             </div>
                             <div class="notice" data-feedback role="status" hidden></div>
-                            <section id="solution" class="solution" aria-label="Lösung" tabindex="-1" data-speech-face hidden>
+                            <section id="solution" class="solution" aria-label="Lösung" tabindex="-1" hidden>
                                 <div class="card-face">
                                     <p class="answer preline" data-speech-text="<?= escape($card['answer']) ?>"><?= $cardText($card['answer']) ?></p>
-                                    <?php if ($card['answer'] !== ''): ?>
-                                        <?php $speakButton('Lösung anhören', $data['answerLanguage']); ?>
-                                    <?php endif; ?>
                                 </div>
                                 <p class="small muted study-status" role="status" data-speech-status></p>
                                 <?php if ($card['answerMedia']): ?>
                                     <div class="card-media"><?php $cardMedia($card['answerMedia'], $deckId, $card['id']); ?></div>
                                 <?php endif; ?>
-                                <form class="card-delete" method="post" action="<?= $studyUrl ?>" data-delete-card>
-                                    <?php $hidden(verb: 'delete-card', fields: $reviewFields); ?>
-                                    <button type="submit" class="button secondary"><?= $actionLabel(text: 'Löschen', emoji: '🗑️') ?></button>
-                                </form>
                             </section>
                             <?php if ($hasMnemonic): ?>
                                 <div id="study-mnemonic" class="mnemonic" <?= $data['hintUsed'] ? '' : 'hidden' ?> data-study-mnemonic <?= $mnemonicPending ? 'data-media-status="' . $route('media-status', $deckId, ['card' => $card['id']]) . '"' : '' ?>>
@@ -535,6 +538,15 @@ if ($view === 'create' && !isset($editorValues['type'])) {
                                 </div>
                             <?php endif; ?>
                         </article>
+                        <dialog id="delete-card-dialog" class="panel card-delete-dialog" aria-labelledby="delete-card-title" aria-describedby="delete-card-description">
+                            <h2 id="delete-card-title">Karte löschen?</h2>
+                            <p id="delete-card-description" class="muted">Die Karte wird endgültig aus Anki gelöscht.</p>
+                            <form method="post" action="<?= $studyUrl ?>" data-delete-card>
+                                <?php $hidden(verb: 'delete-card', fields: $reviewFields); ?>
+                                <button type="button" class="button secondary" data-cancel-delete-card>Abbrechen</button>
+                                <button type="submit" class="button danger">Löschen</button>
+                            </form>
+                        </dialog>
                         <div class="study-controls">
                             <div data-answer-actions hidden>
                                 <?php if ($canGrade): ?>
