@@ -305,6 +305,18 @@ try {
             $endBrowserLogin();
         }
 
+        if ($verb === 'memory-result') {
+            $training = new MemoryTraining($config['data_dir'], $account->id);
+            $training->finish(
+                round: input($_POST, key: 'round'),
+                game: input($_POST, key: 'game'),
+                level: (int) filter_var(input($_POST, key: 'level'), FILTER_VALIDATE_INT),
+                correct: filter_var(input($_POST, key: 'correct'), FILTER_VALIDATE_INT, FILTER_NULL_ON_FAILURE) ?? -1,
+                attempts: (int) filter_var(input($_POST, key: 'attempts'), FILTER_VALIDATE_INT),
+            );
+            respond($training->progress());
+        }
+
         if ($verb === 'save-profile') {
             $currentPassword = $_POST['current_password'] ?? '';
             $authenticated = $credentials->authenticate($account->email, is_string($currentPassword) ? $currentPassword : '', $_SERVER['REMOTE_ADDR'] ?? '');
@@ -737,7 +749,7 @@ try {
         }
         go($view === 'home' ? 'home' : 'study', $deckId);
     }
-    if ($ajaxSync || $ajaxReview || $ajaxSuggestions || in_array($verb, ['grade', 'grade-answer', 'study-hint', 'study-hint-image'], strict: true) || $view === 'media-status') {
+    if ($ajaxSync || $ajaxReview || $ajaxSuggestions || in_array($verb, ['memory-result', 'grade', 'grade-answer', 'study-hint', 'study-hint-image'], strict: true) || $view === 'media-status') {
         respond(['error' => $errorMessage]);
     }
     if ($view === 'media') {
