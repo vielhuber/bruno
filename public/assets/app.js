@@ -950,11 +950,32 @@ window.addEventListener("beforeinstallprompt", (event) => {
 
 function mountPage($scope, signal, startRecording) {
   let $memory = $scope.querySelector("[data-memory]");
+  let $today = $scope.querySelector("[data-memory-remaining]");
+  let showRemaining = (remaining = Number($today.dataset.dailyGoal)) => {
+    $today.dataset.memoryRemaining = remaining;
+    $today.textContent = remaining
+      ? `Heute noch ${remaining} ${remaining === 1 ? "Runde" : "Runden"}`
+      : "✓ Heute erledigt";
+    return $today.textContent;
+  };
+  if ($today) showRemaining(Number($today.dataset.memoryRemaining));
+  if ($today && !$memory) {
+    let midnight = window.setTimeout(
+      showRemaining,
+      Number($today.dataset.refreshIn) * 1000,
+    );
+    signal.addEventListener("abort", () => window.clearTimeout(midnight));
+  }
   if ($memory) {
-    import("/assets/memory.js?v=2")
+    import("/assets/memory.js?v=3")
       .then(({ default: MemoryTraining }) => {
         if (signal.aborted) return;
-        new MemoryTraining($memory, signal, backgroundMusic.$audio);
+        new MemoryTraining(
+          $memory,
+          signal,
+          backgroundMusic.$audio,
+          showRemaining,
+        );
       })
       .catch(() => {
         $memory.querySelector("[data-memory-status]").textContent =

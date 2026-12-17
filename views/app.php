@@ -75,9 +75,9 @@ if ($view === 'create' && !isset($editorValues['type'])) {
     <link rel="icon" type="image/svg+xml" href="/assets/icon.svg?v=4">
     <link rel="apple-touch-icon" href="/assets/icon-192.png?v=4">
     <link rel="manifest" href="/manifest.webmanifest?v=4">
-    <link rel="stylesheet" href="/assets/app.css?v=70">
+    <link rel="stylesheet" href="/assets/app.css?v=71">
     <script defer src="/assets/canvas-confetti-1.9.4.js"></script>
-    <script defer src="/assets/app.js?v=63" data-app-script></script>
+    <script defer src="/assets/app.js?v=64" data-app-script></script>
 </head>
 <body class="<?= $account === null ? 'guest' : 'signed-in' ?>">
 <?php if ($studyView && isset($data['card'])): ?>
@@ -142,6 +142,9 @@ if ($view === 'create' && !isset($editorValues['type'])) {
                     </a>
                     <a class="memory-link" href="<?= $route('memory') ?>" <?= $view === 'memory' ? 'aria-current="page"' : '' ?>>
                         <?= $actionLabel(text: 'GEDÄCHTNISTRAINING', emoji: '💪') ?>
+                        <?php if (isset($memoryProgress)): ?>
+                            <small data-memory-remaining="<?= $memoryProgress['remaining'] ?>" data-daily-goal="<?= MemoryTraining::DAILY_GOAL ?>" data-refresh-in="<?= $memoryProgress['refreshIn'] ?>"></small>
+                        <?php endif; ?>
                     </a>
                     <a href="<?= $route('decks') ?>" <?= in_array($view, ['decks', 'deck'], strict: true) ? 'aria-current="page"' : '' ?>><?= $actionLabel(text: 'Verwalten', emoji: '🗂️') ?></a>
                     <a href="<?= $route('users') ?>" <?= in_array($view, ['users', 'profile'], strict: true) ? 'aria-current="page"' : '' ?>><?= $actionLabel(text: 'Benutzer', emoji: '👥') ?></a>

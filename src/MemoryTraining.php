@@ -10,6 +10,8 @@ use PDO;
 
 final class MemoryTraining
 {
+    public const DAILY_GOAL = 3;
+
     public const GAMES = [
         'numbers' => ['Zahlen merken', '123', 'Merke dir die Zahl und tippe sie danach ein.'],
         'tiles' => ['Kästchen merken', '▦', 'Finde alle Felder wieder, die kurz aufleuchten.'],
@@ -77,16 +79,41 @@ final class MemoryTraining
     }
 
     /**
-     * Rotate through all ten games and keep the last seven Berlin calendar days visible.
+     * The menu only needs today, while the training overview also shows the preceding six days.
      *
-     * @return array{games: array<string, array{level: int, best: int, target: int}>, week: array<string, int>, plan: list<string>, refreshIn: int}
+     * @return array{week: array<string, int>, remaining: int, refreshIn: int}
+     */
+    public function dailyProgress(int $days): array
+    {
+        $week = [];
+        for ($offset = $days - 1; $offset >= 0; --$offset) {
+            $week[$this->today->modify("-{$offset} days")->format('Y-m-d')] = 0;
+        }
+        $today = $this->today->format('Y-m-d');
+        $counts = $this->database->prepare('SELECT day, COUNT(*) AS rounds FROM memory_rounds WHERE owner = ? AND day BETWEEN ? AND ? GROUP BY day');
+        $counts->execute([$this->owner, array_key_first($week), $today]);
+        foreach ($counts as $row) {
+            $week[$row['day']] = $row['rounds'];
+        }
+
+        return [
+            'week' => $week,
+            'remaining' => max(0, self::DAILY_GOAL - $week[$today]),
+            'refreshIn' => max(1, $this->today->modify('+1 day')->getTimestamp() - time()),
+        ];
+    }
+
+    /**
+     * Rotate through all ten games, counting free play toward the same daily goal.
+     *
+     * @return array{games: array<string, array{level: int, best: int, target: int}>, week: array<string, int>, plan: list<string>, remaining: int, refreshIn: int}
      */
     public function progress(): array
     {
         $order = array_keys(self::GAMES);
         $day = intdiv($this->today->getTimestamp() + $this->today->getOffset(), num2: 86_400);
-        $offset = $day * 3 % count($order);
-        $plan = array_slice([...$order, ...$order], $offset, length: 3);
+        $offset = $day * self::DAILY_GOAL % count($order);
+        $plan = array_slice([...$order, ...$order], $offset, length: self::DAILY_GOAL);
         $games = array_fill_keys($order, ['level' => 1, 'best' => 0]);
         $today = $this->today->format('Y-m-d');
         $levels = $this->database->prepare(
@@ -106,21 +133,11 @@ final class MemoryTraining
         foreach ($games as $game => $state) {
             $games[$game]['target'] = $this->target($game, $state['level']);
         }
-        $week = [];
-        for ($days = 6; $days >= 0; --$days) {
-            $week[$this->today->modify("-{$days} days")->format('Y-m-d')] = 0;
-        }
-        $counts = $this->database->prepare('SELECT day, COUNT(*) AS rounds FROM memory_rounds WHERE owner = ? AND day BETWEEN ? AND ? GROUP BY day');
-        $counts->execute([$this->owner, array_key_first($week), array_key_last($week)]);
-        foreach ($counts as $row) {
-            $week[$row['day']] = $row['rounds'];
-        }
+        $daily = $this->dailyProgress(days: 7);
 
-        return [
+        return $daily + [
             'games' => $games,
-            'week' => $week,
-            'plan' => array_slice($plan, offset: 0, length: max(0, 3 - $week[$today])),
-            'refreshIn' => max(1, $this->today->modify('+1 day')->getTimestamp() - time()),
+            'plan' => array_slice($plan, offset: 0, length: $daily['remaining']),
         ];
     }
 

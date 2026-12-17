@@ -715,9 +715,13 @@ try {
     if ($view === 'preview' && !isset($_SESSION['deckDraft'])) {
         go('create');
     }
+    if ($account instanceof Account) {
+        $training = new MemoryTraining($config['data_dir'], $account->id);
+        $memoryProgress = $view === 'memory' ? $training->progress() : $training->dailyProgress(days: 1);
+    }
     $data = match ($view) {
         'login', 'profile' => [],
-        'memory' => (new MemoryTraining($config['data_dir'], $account->id))->progress(),
+        'memory' => $memoryProgress,
         'users' => ['users' => $credentials->accounts()],
         'preview' => ['draft' => $_SESSION['deckDraft']],
         'home' => study($anki, ['deck' => $_SESSION['dailyDeck'] ?? 0] + $request, daily: true),

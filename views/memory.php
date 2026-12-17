@@ -12,16 +12,16 @@ namespace Bruno;
         <header class="screen-header"><h1><?= escape($label) ?></h1></header>
         <div class="panel memory-daily">
             <div>
-                <span class="badge">Tagesziel · maximal 3 Minuten</span>
-                <h2 data-goal></h2>
+                <span class="badge">Tagesziel: <?= MemoryTraining::DAILY_GOAL ?> Runden · max. 3 Minuten</span>
+                <h2 data-goal tabindex="-1"></h2>
                 <p class="muted" data-plan></p>
             </div>
-            <div class="memory-week" aria-label="Die letzten sieben Tage"></div>
+            <div class="memory-week" data-daily-goal="<?= MemoryTraining::DAILY_GOAL ?>" aria-label="Die letzten sieben Tage"></div>
             <button type="button" class="button primary" data-next></button>
         </div>
         <header class="section-header">
             <h2>Alle Spiele</h2>
-            <p class="small muted">Freie Spielwahl zählt auch zum Tagesziel.</p>
+            <p class="small muted" data-free-play>Jede abgeschlossene Runde zählt, auch bei freier Spielwahl.</p>
         </header>
         <div class="memory-games">
             <?php foreach (MemoryTraining::GAMES as $game => [$title, $icon, $description]): ?>
@@ -47,6 +47,7 @@ namespace Bruno;
         </div>
         <p class="memory-prompt" role="status"></p>
         <div class="memory-board"></div>
+        <p class="muted" data-finished hidden>Für heute ist nichts mehr offen. Weiterspielen ist freiwillig.</p>
         <div class="memory-actions" hidden>
             <button type="button" class="button primary" data-next></button>
             <button type="button" class="button secondary" data-repeat>Nochmal</button>

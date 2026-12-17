@@ -21,9 +21,12 @@ export default class MemoryTraining {
     "🥨 Brezel",
   ];
 
-  constructor($root, signal, $music) {
+  constructor($root, signal, $music, showRemaining) {
     this.progress = JSON.parse($root.dataset.memory);
+    this.showRemaining = showRemaining;
     this.$lobby = $root.querySelector("[data-lobby]");
+    this.$goal = $root.querySelector("[data-goal]");
+    this.$finished = $root.querySelector("[data-finished]");
     this.$stage = $root.querySelector("[data-stage]");
     this.$games = [...$root.querySelectorAll("[data-game]")];
     this.$next = $root.querySelectorAll("[data-next]");
@@ -55,7 +58,8 @@ export default class MemoryTraining {
         if (this.newDay) return window.location.reload();
         this.$stage.hidden = true;
         this.$lobby.hidden = false;
-        this.$games.find(($game) => $game.dataset.game === this.game).focus();
+        this.$goal.focus({ preventScroll: true });
+        window.scrollTo(0, 0);
       };
     }
     document.addEventListener(
@@ -99,21 +103,21 @@ export default class MemoryTraining {
   }
 
   overview() {
-    let { games, plan, week } = this.progress;
+    let { games, plan, week, remaining } = this.progress;
     window.clearTimeout(this.midnight);
     this.newDay = false;
     this.midnight = window.setTimeout(() => {
       this.newDay = true;
-      if (!this.$lobby.hidden) window.location.reload();
+      this.showRemaining();
+      if (!this.$lobby.hidden || !this.$actions.hidden)
+        window.location.reload();
     }, this.progress.refreshIn * 1000);
-    let rounds = Object.values(week).at(-1);
     this.next = plan[0];
-    this.$lobby.querySelector("[data-goal]").textContent = this.next
-      ? `${rounds} von 3 Runden geschafft`
-      : "Tagesziel geschafft!";
-    this.$lobby.querySelector("[data-plan]").textContent = this.next
-      ? plan.map((game) => this.titles[game]).join("  →  ")
-      : "Morgen wartet eine neue Mischung. Du kannst auch jetzt weiterspielen.";
+    this.$goal.textContent = this.showRemaining(remaining);
+    this.$lobby.querySelector("[data-plan]").textContent = remaining
+      ? `Vorschlag: ${plan.map((game) => this.titles[game]).join(" → ")}`
+      : this.$finished.textContent;
+    this.$lobby.querySelector("[data-free-play]").hidden = !remaining;
     for (let $button of this.$next) {
       $button.hidden = !this.next;
       $button.textContent = this.next
@@ -121,6 +125,7 @@ export default class MemoryTraining {
         : "";
     }
     let $week = this.$lobby.querySelector(".memory-week");
+    let goal = Number($week.dataset.dailyGoal);
     $week.replaceChildren();
     for (let [date, count] of Object.entries(week)) {
       let $day = document.createElement("span");
@@ -129,8 +134,8 @@ export default class MemoryTraining {
         weekday: "short",
       });
       let $value = document.createElement("b");
-      $value.textContent = count >= 3 ? "✓" : count || "·";
-      if (count >= 3) $day.className = "complete";
+      $value.textContent = count >= goal ? "✓" : count || "·";
+      if (count >= goal) $day.className = "complete";
       $day.append($value);
       $week.append($day);
     }
@@ -152,6 +157,7 @@ export default class MemoryTraining {
     this.remaining = 60000;
     this.$lobby.hidden = true;
     this.$stage.hidden = false;
+    this.$finished.hidden = true;
     this.$actions.hidden = true;
     this.$abort.hidden = false;
     this.$title.textContent = this.titles[game];
@@ -258,14 +264,10 @@ export default class MemoryTraining {
     }
     this.$board.replaceChildren();
     this.$prompt.className = "memory-prompt";
-    let rounds = Object.values(this.progress.week).at(-1);
-    let completed = this.next && rounds === 3;
+    let completed = this.next && !this.progress.remaining;
     this.overview();
-    this.$title.textContent = completed
-      ? "Tagesziel geschafft!"
-      : this.next
-        ? `${rounds} von 3 Runden geschafft`
-        : "Runde beendet";
+    this.$title.textContent = this.$goal.textContent;
+    this.$finished.hidden = Boolean(this.progress.remaining);
     let nextLevel = this.progress.games[this.game].level;
     this.$prompt.textContent = `${this.titles[this.game]} · ${nextLevel > this.level ? "Aufstieg auf Stufe" : "Weiter auf Stufe"} ${nextLevel}`;
     this.$actions.hidden = false;
