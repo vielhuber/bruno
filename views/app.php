@@ -44,6 +44,7 @@ $label = match ($view) {
     'create' => 'Stapel erstellen',
     'preview' => 'Kartenvorschau',
     'review', 'study' => 'Fach wählen',
+    'memory' => 'Gedächtnistraining',
     'maintenance' => 'Wartung',
     'users' => 'Benutzer',
     'profile' => 'Mein Profil',
@@ -74,9 +75,9 @@ if ($view === 'create' && !isset($editorValues['type'])) {
     <link rel="icon" type="image/svg+xml" href="/assets/icon.svg?v=4">
     <link rel="apple-touch-icon" href="/assets/icon-192.png?v=4">
     <link rel="manifest" href="/manifest.webmanifest?v=4">
-    <link rel="stylesheet" href="/assets/app.css?v=67">
+    <link rel="stylesheet" href="/assets/app.css?v=70">
     <script defer src="/assets/canvas-confetti-1.9.4.js"></script>
-    <script defer src="/assets/app.js?v=61" data-app-script></script>
+    <script defer src="/assets/app.js?v=63" data-app-script></script>
 </head>
 <body class="<?= $account === null ? 'guest' : 'signed-in' ?>">
 <?php if ($studyView && isset($data['card'])): ?>
@@ -129,6 +130,9 @@ if ($view === 'create' && !isset($editorValues['type'])) {
                     <a href="<?= $route('review') ?>" <?= in_array($view, ['review', 'study'], strict: true) ? 'aria-current="page"' : '' ?>>
                         <?= $actionLabel(text: 'Fach wählen', emoji: '🔁') ?>
                     </a>
+                    <a class="memory-link" href="<?= $route('memory') ?>" <?= $view === 'memory' ? 'aria-current="page"' : '' ?>>
+                        <?= $actionLabel(text: 'GEDÄCHTNISTRAINING', emoji: '💪') ?>
+                    </a>
                     <form class="sidebar-sync" method="post" action="<?= $route('maintenance') ?>#sync" data-sync-shortcut>
                         <?php $hidden(verb: 'sync-now'); ?>
                         <button type="submit" aria-label="Anki jetzt synchronisieren" title="Anki jetzt synchronisieren" <?= !$settings['sync'] || ($data['sync']['running'] ?? false) ? 'disabled' : '' ?>>
@@ -159,6 +163,9 @@ if ($view === 'create' && !isset($editorValues['type'])) {
             <?php if ($errorMessage !== ''): ?><p class="notice error" role="alert"><?= escape($errorMessage) ?></p><?php endif; ?>
 
             <?php switch ($view):
+                case 'memory':
+                    require __DIR__ . '/memory.php';
+                    break;
                 case 'decks':
                 case 'review': ?>
                 <?php

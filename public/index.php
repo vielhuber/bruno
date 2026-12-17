@@ -717,6 +717,7 @@ try {
     }
     $data = match ($view) {
         'login', 'profile' => [],
+        'memory' => (new MemoryTraining($config['data_dir'], $account->id))->progress(),
         'users' => ['users' => $credentials->accounts()],
         'preview' => ['draft' => $_SESSION['deckDraft']],
         'home' => study($anki, ['deck' => $_SESSION['dailyDeck'] ?? 0] + $request, daily: true),

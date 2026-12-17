@@ -949,6 +949,18 @@ window.addEventListener("beforeinstallprompt", (event) => {
 });
 
 function mountPage($scope, signal, startRecording) {
+  let $memory = $scope.querySelector("[data-memory]");
+  if ($memory) {
+    import("/assets/memory.js?v=2")
+      .then(({ default: MemoryTraining }) => {
+        if (signal.aborted) return;
+        new MemoryTraining($memory, signal, backgroundMusic.$audio);
+      })
+      .catch(() => {
+        $memory.querySelector("[data-memory-status]").textContent =
+          "Das Training konnte nicht geladen werden. Bitte lade die Seite neu.";
+      });
+  }
   let $syncShortcut = $scope.querySelector("[data-sync-shortcut]");
   $syncShortcut?.addEventListener("submit", (event) => {
     event.preventDefault();
