@@ -130,9 +130,6 @@ if ($view === 'create' && !isset($editorValues['type'])) {
                     <a href="<?= $route('review') ?>" <?= in_array($view, ['review', 'study'], strict: true) ? 'aria-current="page"' : '' ?>>
                         <?= $actionLabel(text: 'Fach wählen', emoji: '🔁') ?>
                     </a>
-                    <a class="memory-link" href="<?= $route('memory') ?>" <?= $view === 'memory' ? 'aria-current="page"' : '' ?>>
-                        <?= $actionLabel(text: 'GEDÄCHTNISTRAINING', emoji: '💪') ?>
-                    </a>
                     <form class="sidebar-sync" method="post" action="<?= $route('maintenance') ?>#sync" data-sync-shortcut>
                         <?php $hidden(verb: 'sync-now'); ?>
                         <button type="submit" aria-label="Anki jetzt synchronisieren" title="Anki jetzt synchronisieren" <?= !$settings['sync'] || ($data['sync']['running'] ?? false) ? 'disabled' : '' ?>>
@@ -142,6 +139,9 @@ if ($view === 'create' && !isset($editorValues['type'])) {
                     </form>
                     <a href="<?= $route('create') ?>" <?= in_array($view, ['create', 'preview'], strict: true) ? 'aria-current="page"' : '' ?>>
                         <?= $actionLabel(text: 'Erstellen', emoji: '✨') ?>
+                    </a>
+                    <a class="memory-link" href="<?= $route('memory') ?>" <?= $view === 'memory' ? 'aria-current="page"' : '' ?>>
+                        <?= $actionLabel(text: 'GEDÄCHTNISTRAINING', emoji: '💪') ?>
                     </a>
                     <a href="<?= $route('decks') ?>" <?= in_array($view, ['decks', 'deck'], strict: true) ? 'aria-current="page"' : '' ?>><?= $actionLabel(text: 'Verwalten', emoji: '🗂️') ?></a>
                     <a href="<?= $route('users') ?>" <?= in_array($view, ['users', 'profile'], strict: true) ? 'aria-current="page"' : '' ?>><?= $actionLabel(text: 'Benutzer', emoji: '👥') ?></a>
